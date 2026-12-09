@@ -186,7 +186,8 @@ const publications = [
   },
 ];
 
-let currentLang = localStorage.getItem("site-lang") || "zh";
+const languagePreferenceKey = "site-language-preference";
+let currentLang = localStorage.getItem(languagePreferenceKey) === "zh" ? "zh" : "en";
 
 function highlightAuthor(authors) {
   return authors.replaceAll("Mengfei Sun", '<strong class="author-self">Mengfei Sun</strong>');
@@ -194,7 +195,6 @@ function highlightAuthor(authors) {
 
 function setLanguage(lang) {
   currentLang = lang;
-  localStorage.setItem("site-lang", lang);
   document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
   document.body.classList.toggle("lang-zh", lang === "zh");
   document.body.classList.toggle("lang-en", lang === "en");
@@ -354,7 +354,11 @@ function initCosmicCanvas() {
 }
 
 document.querySelectorAll("[data-lang-switch]").forEach((button) => {
-  button.addEventListener("click", () => setLanguage(button.dataset.langSwitch));
+  button.addEventListener("click", () => {
+    const selectedLang = button.dataset.langSwitch;
+    setLanguage(selectedLang);
+    localStorage.setItem(languagePreferenceKey, selectedLang);
+  });
 });
 
 function initScrollExperience() {
