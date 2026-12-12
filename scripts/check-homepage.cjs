@@ -1,130 +1,118 @@
-const { chromium } = require("playwright");
-const fs = require("fs");
-const path = require("path");
-const { pathToFileURL } = require("url");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
 
-async function launchBrowser() {
+const file = name => pathToFileURL(path.join(__dirname, "..", name)).href;
+
+async function checkHome(page, { motion, mobile, fallback = false }) {
+  const report = await page.evaluate(async () => {
+    const find = css => document.querySelector(css);
+    const all = css => [...document.querySelectorAll(css)];
+    const button = find(".play");
+    const range = find(".track input");
+    const initialLanguage = document.documentElement.lang;
+    const state = {
+      mobile: getComputedStyle(find(".menu")).display !== "none",
+      fallback: find(".universe").classList.contains("static"),
+      paused: button.classList.contains("paused"),
+      portrait: find(".portrait").naturalWidth > 0,
+      diagram: find("#diagram").width > 0,
+      visibleBinary: find(".binary").getBoundingClientRect().top < innerHeight,
+      papers: all(".paper").length,
+      links: all(".paper").every(p => p.querySelector("a[href^='https://doi.org/']") && p.querySelector("a[href^='https://arxiv.org/']")),
+      overflow: false,
+      languages: [],
+      topics: []
+    };
+    if (state.mobile) {
+      find(".menu").click();
+      state.menu = find("nav").getBoundingClientRect().height > 0;
+      find(".menu").click();
+    }
+    if (!state.fallback) {
+      range.value = 625;
+      range.dispatchEvent(new Event("input"));
+      state.scrubbed = button.classList.contains("paused") && range.valueAsNumber === 625;
+      state.webgl = find(".binary").getContext("webgl2").getError();
+      const wave = find(".chirp");
+      const pixels = wave.getContext("2d").getImageData(0,0,wave.width,wave.height).data;
+      state.chirp = pixels.some((v,i) => i % 4 === 3 && v > 0);
+      button.click();
+      state.resumed = !button.classList.contains("paused");
+      button.click();
+    }
+    for (const lang of ["zh", "en"]) {
+      find('[data-lang-switch="' + lang + '"]').click();
+      const visible = all("nav a:first-child [data-lang]").filter(node => getComputedStyle(node).display !== "none");
+      state.languages.push(visible.map(node => node.textContent).join(""));
+      state.overflow ||= document.documentElement.scrollWidth > innerWidth;
+    }
+    for (const tab of all("[data-topic]")) {
+      tab.click();
+      if (all(".topic p:not([hidden])").length !== 1) throw Error("Expected one active research topic");
+      state.topics.push(find("#diagram").getAttribute("aria-label"));
+    }
+    find("[data-topic]").click();
+    find(initialLanguage === "en" ? "[data-lang-switch=en]" : "[data-lang-switch=zh]").click();
+    return state;
+  });
+
+  assert.equal(report.mobile, mobile);
+  assert.equal(report.fallback, fallback);
+  assert.ok(report.portrait && report.diagram && !report.overflow);
+  assert.equal(report.papers, 3);
+  assert.ok(report.links);
+  assert.deepEqual(report.languages, ["研究方向", "Research"]);
+  assert.equal(new Set(report.topics).size, 4);
+  if (mobile) assert.ok(report.menu);
+  if (!fallback) {
+    assert.equal(report.paused, !motion);
+    assert.equal(report.webgl, 0);
+    assert.ok(report.scrubbed && report.chirp && report.resumed && report.visibleBinary);
+  }
+  return report;
+}
+
+async function checkArchive(page) {
+  const report = await page.evaluate(() => ({
+    count: document.querySelectorAll(".paper").length,
+    expected: publications.length,
+    overflow: document.documentElement.scrollWidth > innerWidth
+  }));
+  assert.ok(report.count > 0 && report.count === report.expected && !report.overflow);
+  return report;
+}
+
+module.exports = { checkHome, checkArchive };
+
+async function run() {
+  const { chromium } = require("playwright");
+  const browser = await chromium.launch({ channel: "chrome" }).catch(() => chromium.launch());
   try {
-    return await chromium.launch({ channel: "chrome" });
-  } catch {
-    return chromium.launch();
+    for (const [width, height, motion, fallback] of [
+      [1440, 900, true, false], [390, 844, false, false], [1280, 720, false, true]
+    ]) {
+      const page = await browser.newPage({
+        viewport: { width, height },
+        reducedMotion: motion ? "no-preference" : "reduce"
+      });
+      const errors = [];
+      page.on("pageerror", error => errors.push(error.message));
+      await page.route("https://api.visitorbadge.io/**", route => route.abort());
+      if (fallback) await page.route("**/three.min.js", route => route.abort());
+      await page.goto(file("index.html"));
+      console.log(width, await checkHome(page, { mobile: width <= 720, motion, fallback }));
+      await page.goto(file("publications.html"));
+      console.log("Archive", await checkArchive(page));
+      assert.deepEqual(errors, []);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
   }
 }
 
-(async () => {
-  const root = path.resolve(__dirname, "..");
-  const url = pathToFileURL(path.join(root, "index.html")).href;
-  const publicationsUrl = pathToFileURL(path.join(root, "publications.html")).href;
-  const mainJs = fs.readFileSync(path.join(root, "assets", "js", "main.js"), "utf8");
-  const expectedPublications = (mainJs.match(/^\s*year:\s*"/gm) || []).length;
-  const qaDir = path.join(root, "qa");
-  fs.mkdirSync(qaDir, { recursive: true });
-
-  const browser = await launchBrowser();
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
-  const errors = [];
-  page.on("pageerror", (err) => errors.push(err.message));
-  page.on("console", (msg) => {
-    if (msg.type() === "error") errors.push(msg.text());
-  });
-
-  await page.goto(url, { waitUntil: "networkidle" });
-  await page.waitForTimeout(600);
-  await page.screenshot({ path: path.join(qaDir, "desktop.png"), fullPage: true });
-
-  const desktop = await page.evaluate(() => ({
-    publications: document.querySelectorAll(".publication-card").length,
-    hasPublicationPortal: Boolean(document.querySelector(".publication-portal")),
-    horizontalOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-    heroLoaded: document.querySelector(".hero-backdrop")?.complete || false,
-    profileLoaded: document.querySelector(".identity-line img")?.complete || false,
-    canvasPainted: (() => {
-      const canvas = document.querySelector("#cosmic-canvas");
-      if (!canvas) return false;
-      const ctx = canvas.getContext("2d");
-      const sample = ctx.getImageData(
-        Math.floor(canvas.width * 0.25),
-        Math.floor(canvas.height * 0.25),
-        Math.max(1, Math.floor(canvas.width * 0.5)),
-        Math.max(1, Math.floor(canvas.height * 0.5))
-      ).data;
-      for (let i = 3; i < sample.length; i += 4) {
-        if (sample[i] > 0) return true;
-      }
-      return false;
-    })(),
-  }));
-
-  await page.click('[data-lang-switch="en"]');
-  const english = await page.evaluate(() => ({
-    lang: document.documentElement.lang,
-    navResearch: document.querySelector('[data-i18n="navResearch"]').textContent,
-    emailMe: document.querySelector('[data-i18n="emailMe"]').textContent,
-    publicationHeading: document.querySelector("#publications h2:not([data-lang='zh'])").textContent,
-    hasFilters: Boolean(document.querySelector(".publication-toolbar")),
-    hasCv: Boolean(document.querySelector("#cv")),
-  }));
-
-  const mobile = await browser.newPage({ viewport: { width: 390, height: 900 }, isMobile: true });
-  const mobileErrors = [];
-  mobile.on("pageerror", (err) => mobileErrors.push(err.message));
-  mobile.on("console", (msg) => {
-    if (msg.type() === "error") mobileErrors.push(msg.text());
-  });
-  await mobile.goto(url, { waitUntil: "networkidle" });
-  await mobile.waitForTimeout(600);
-  await mobile.screenshot({ path: path.join(qaDir, "mobile.png"), fullPage: true });
-
-  const mobileLayout = await mobile.evaluate(() => ({
-    width: document.documentElement.clientWidth,
-    scrollWidth: document.documentElement.scrollWidth,
-    horizontalOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-    publications: document.querySelectorAll(".publication-card").length,
-    hasPublicationPortal: Boolean(document.querySelector(".publication-portal")),
-  }));
-
-  const publicationsPage = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
-  await publicationsPage.goto(publicationsUrl, { waitUntil: "networkidle" });
-  await publicationsPage.waitForTimeout(600);
-  await publicationsPage.screenshot({ path: path.join(qaDir, "publications.png"), fullPage: true });
-  const publicationsLayout = await publicationsPage.evaluate(() => ({
-    publications: document.querySelectorAll(".publication-card").length,
-    horizontalOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-    heading: document.querySelector(".publication-page-heading h1:not([data-lang='en'])")?.textContent || "",
-  }));
-
-  await browser.close();
-
-  const result = {
-    url,
-    desktop,
-    english,
-    mobile: mobileLayout,
-    publicationsPage: publicationsLayout,
-    errors,
-    mobileErrors,
-    screenshots: ["qa/desktop.png", "qa/mobile.png", "qa/publications.png"],
-  };
-
-  console.log(JSON.stringify(result, null, 2));
-
-  if (
-    errors.length ||
-    mobileErrors.length ||
-    desktop.publications !== 0 ||
-    !desktop.hasPublicationPortal ||
-    publicationsLayout.publications !== expectedPublications ||
-    publicationsLayout.horizontalOverflow ||
-    english.hasFilters ||
-    english.hasCv ||
-    desktop.horizontalOverflow ||
-    mobileLayout.horizontalOverflow ||
-    !mobileLayout.hasPublicationPortal ||
-    !desktop.heroLoaded ||
-    !desktop.profileLoaded ||
-    !desktop.canvasPainted ||
-    english.lang !== "en"
-  ) {
-    process.exit(1);
-  }
-})();
+if (require.main === module) run().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

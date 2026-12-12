@@ -3,292 +3,144 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>孙孟飞 / Mengfei Sun - Gravitational-Wave Machine Learning</title>
-    <meta
-      name="description"
-      content="孙孟飞的个人学术主页，研究方向包括引力波机器学习、波形生成与重构、快速参数估计、信号识别、双中子星内部物理与随机引力波背景。"
-    />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="assets/css/styles.css" />
+    <meta name="theme-color" content="#060c17" />
+    <title>Mengfei Sun 孙孟飞 | Gravitational Waves &amp; Machine Learning</title>
+    <meta name="description" content="Mengfei Sun (孙孟飞), PhD student in physics at Chongqing University. Gravitational-wave astrophysics, deep learning, neutron stars and cosmology." />
+    <link rel="icon" href="assets/img/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/css/styles.css?v=20261212" />
+    <script defer src="assets/js/main.js?v=20261212"></script>
+    <script defer src="assets/js/research.js?v=20261212"></script>
+    <script defer src="assets/vendor/three.min.js"></script>
+    <script defer src="assets/js/inspiral.js?v=20261212"></script>
   </head>
-  <body class="lang-en">
-    <a class="skip-link" href="#main">Skip to content</a>
-    <div class="scroll-progress" aria-hidden="true"><span></span></div>
-
-    <header class="site-header" id="home">
-      <div class="header-inner">
-        <a class="brand" href="#home" aria-label="Mengfei Sun homepage">
-          <span class="brand-text">
-            <strong data-lang="zh">孙孟飞</strong>
-            <strong data-lang="en">Mengfei Sun</strong>
-            <em>GW · ML · Astrophysics</em>
-          </span>
-        </a>
-
-        <nav class="nav-links" aria-label="Primary navigation">
-          <a href="#research" data-i18n="navResearch">Research</a>
-          <a href="#science">
-            <span data-lang="zh">科学图景</span>
-            <span data-lang="en">Science</span>
-          </a>
-          <a href="https://inspirehep.net/authors/2806423?ui-citation-summary=true" target="_blank" rel="noopener noreferrer" data-i18n="navPublications">Publications</a>
-          <a href="#contact" data-i18n="navContact">Contact</a>
+  <body id="home">
+    <noscript><style>.universe { background: url("assets/img/science-tidal-evolution.png") center / contain no-repeat; } .study, .menu { display: none; }</style></noscript>
+    <a class="skip-link" href="#main"><span data-lang="en">Skip to content</span><span data-lang="zh">跳至正文</span></a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="#home"><svg class="signature" viewBox="0 0 54 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><path d="M1 16h4c3 0 3-2 5-2s2 5 4 5 2-9 4-9 2 14 4 14 2-22 4-22 2 28 4 28 2-22 4-22 2 12 4 12 2-6 4-6 2 2 5 2h6"/></svg> <span data-lang="en">Mengfei Sun</span><span data-lang="zh">孙孟飞</span></a>
+        <nav id="navigation" aria-label="Navigation">
+          <a href="#research"><span data-lang="en">Research</span><span data-lang="zh">研究方向</span></a>
+          <a href="#publications"><span data-lang="en">Publications</span><span data-lang="zh">代表论文</span></a>
+          <a href="#contact"><span data-lang="en">Contact</span><span data-lang="zh">联系</span></a>
         </nav>
-
-        <div class="header-actions" aria-label="Language switcher">
-          <button class="lang-button" type="button" data-lang-switch="zh">中文</button>
-          <button class="lang-button active" type="button" data-lang-switch="en">EN</button>
+        <div class="languages" role="group" aria-label="Language / 语言">
+          <button type="button" data-lang-switch="en" lang="en" aria-pressed="true">EN</button>
+          <span aria-hidden="true">/</span>
+          <button type="button" data-lang-switch="zh" lang="zh-CN" aria-pressed="false">中文</button>
         </div>
+        <button class="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="navigation">
+          <span></span><span></span>
+        </button>
       </div>
     </header>
 
     <main id="main">
-      <section class="hero-section" aria-label="Academic profile">
-        <canvas class="hero-canvas" id="cosmic-canvas" aria-hidden="true"></canvas>
-        <div class="hero-grid">
-          <div class="hero-copy">
-            <p class="eyebrow">GW · ML · Compact Binaries</p>
-            <div class="identity-line">
-              <img src="assets/img/profile-photo-round.png" alt="孙孟飞个人照片" />
-              <div>
-                <h1>
-                  <span data-lang="zh">孙孟飞</span>
-                  <span data-lang="en">Mengfei Sun</span>
-                </h1>
-                <p class="role" data-lang="zh">机器学习与引力波天体物理</p>
-                <p class="role" data-lang="en">Machine Learning for Gravitational-Wave Astrophysics</p>
-              </div>
+      <section class="hero" aria-labelledby="name">
+        <canvas class="sky" aria-hidden="true"></canvas>
+        <div class="wrap introduction">
+          <div class="profile">
+            <img class="portrait" width="96" height="96" src="assets/img/profile-photo.jpg" alt="Mengfei Sun 孙孟飞" fetchpriority="high" />
+            <h1 id="name"><span data-lang="en">Mengfei Sun <small lang="zh-CN">孙孟飞</small></span><span data-lang="zh">孙孟飞 <small lang="en">Mengfei Sun</small></span></h1>
+            <p class="affiliation"><span data-lang="en">PhD Student in Physics <i>·</i> Chongqing University</span><span data-lang="zh">重庆大学物理学院 <i>·</i> 博士研究生</span></p>
+            <p class="bio"><span data-lang="en">I use deep learning to study gravitational waves, from modeling compact binaries to probing neutron-star interiors and exploring cosmology.</span><span data-lang="zh">我结合深度学习研究引力波天体物理和宇宙学，关注致密双星波形建模、参数推断和中子星内部结构。</span></p>
+            <div class="profile-links">
+              <a href="mailto:sunmengfei22@gmail.com"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.4" y="4.5" width="19.2" height="15" rx="2.8"/><path d="M3 6.5l9 7 9-7"/></svg><span data-lang="en">Email</span><span data-lang="zh">邮箱</span></a>
+              <a href="https://inspirehep.net/authors/2806423?ui-citation-summary=true&amp;ui-exclude-self-citations=true" target="_blank" rel="noreferrer"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="12" rx="11" ry="4.2" transform="rotate(40 12 12)"/><ellipse cx="12" cy="12" rx="11" ry="4.2" transform="rotate(-40 12 12)"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg>INSPIRE</a>
+              <a href="https://scholar.google.com.hk/citations?view_op=list_works&amp;hl=zh-CN&amp;user=oBhO_U_H5bsC" target="_blank" rel="noreferrer"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 9l11-5 11 5-11 5zM5 11v6c3.5 3.3 10.5 3.3 14 0v-6M22 10v6"/></svg>Google Scholar</a>
+              <a href="https://github.com/thisshy" target="_blank" rel="noreferrer"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.6 21.5v-3.2c0-1 .3-1.5.7-2-3.3-.4-6.7-1.6-6.7-7.2 0-1.6.5-2.9 1.6-4-.3-1-.3-2.2.1-3.3 1.5-.1 3.3.8 4.3 1.5a14.7 14.7 0 0 1 6.8 0c1-.7 2.8-1.6 4.3-1.5.4 1.1.4 2.3.1 3.3 1.1 1.1 1.6 2.4 1.6 4 0 5.6-3.4 6.8-6.7 7.2.5.5.8 1.3.8 2.3v2.9M8.6 19c-4.8 1.4-4.2-2.2-6.5-2.8"/></svg>GitHub</a>
             </div>
-
-            <p class="lead" data-lang="zh">
-              面向双中子星、NSBH 和中等质量黑洞并合等致密双星系统，研究深度学习在引力波波形生成、信号重构、快速参数估计和物理解释中的应用。
-            </p>
-            <p class="lead" data-lang="en">
-              I develop deep-learning methods for compact-binary gravitational-wave data, with emphasis on waveform generation, signal reconstruction, fast inference, and physically interpretable analysis.
-            </p>
-
-            <div class="hero-highlights" aria-label="Research keywords">
-              <span>BNS / NSBH</span>
-              <span>Waveform reconstruction</span>
-              <span>EOS physics</span>
-              <span>Stochastic backgrounds</span>
-              <span>Multidetector inference</span>
-            </div>
-
-            <div class="hero-links" aria-label="Profile links">
-              <a href="mailto:sunmengfei22@gmail.com">Email</a>
-              <a href="https://github.com/thisshy" target="_blank" rel="noreferrer">GitHub</a>
-              <a href="https://inspirehep.net/authors/2806423?ui-citation-summary=true" target="_blank" rel="noreferrer">INSPIRE</a>
-              <a href="https://scholar.google.com.hk/citations?view_op=list_works&hl=zh-CN&user=oBhO_U_H5bsC" target="_blank" rel="noreferrer">Google Scholar</a>
-            </div>
-
-            <dl class="hero-facts">
-              <div>
-                <dt data-lang="zh">研究对象</dt>
-                <dt data-lang="en">Systems</dt>
-                <dd>BNS · NSBH · IMBH</dd>
-              </div>
-              <div>
-                <dt data-lang="zh">核心方法</dt>
-                <dt data-lang="en">Methods</dt>
-                <dd>Deep learning · Bayesian inference</dd>
-              </div>
-            </dl>
           </div>
 
-          <figure class="hero-observation">
-            <img
-              src="assets/img/science-tidal-evolution.png"
-              alt="双中子星从旋近、潮汐形变到并合的科学可视化"
-            />
+          <figure class="inspiral">
+            <div class="universe">
+              <canvas class="binary" aria-hidden="true"></canvas>
+            </div>
+            <figcaption class="player" hidden>
+              <button class="play" type="button" aria-label="Pause animation">
+                <svg class="icon pause-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6v12M15 6v12" stroke-width="2.7"/></svg>
+                <svg class="icon play-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+              </button>
+              <div class="track">
+                <canvas class="chirp" aria-hidden="true"></canvas>
+                <input type="range" min="0" max="1000" value="0" step="1" aria-label="Inspiral phase" />
+              </div>
+              <span class="player-label"><span data-lang="en">Binary neutron star inspiral · Illustration</span><span data-lang="zh">双中子星旋近示意</span></span>
+              <span class="strain" aria-hidden="true">h<sub>+</sub>(t)</span>
+            </figcaption>
+            <p class="sr-only"><span data-lang="en">Schematic inspiral. As the stars get closer, both the frequency and amplitude of the gravitational wave increase.</span><span data-lang="zh">双中子星旋近示意。随着两颗星相互靠近，引力波的频率和振幅逐渐增大。</span></p>
+          </figure>
+
+          <a class="explore" href="#research"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 14l7 7 7-7"/></svg><span data-lang="en">Explore research</span><span data-lang="zh">了解研究方向</span></a>
+        </div>
+      </section>
+
+      <section class="wrap section" id="research">
+        <span id="science"></span>
+        <h2><span data-lang="en">Research</span><span data-lang="zh">研究方向</span></h2>
+        <div class="research-layout">
+          <div class="topics">
+            <div class="topic">
+              <h3><button type="button" data-topic="0" aria-expanded="true" aria-controls="topic-0">
+                <span class="ordinal" aria-hidden="true">01</span><span data-lang="en">Waveform modeling</span><span data-lang="zh">波形建模</span>
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg>
+              </button></h3>
+              <p id="topic-0"><span data-lang="en">I use neural networks to generate waveforms from compact binaries and study how tides and spin precession shape the signal.</span><span data-lang="zh">我用神经网络生成致密双星引力波波形，研究潮汐效应和自旋进动如何改变信号。</span></p>
+            </div>
+            <div class="topic">
+              <h3><button type="button" data-topic="1" aria-expanded="false" aria-controls="topic-1">
+                <span class="ordinal" aria-hidden="true">02</span><span data-lang="en">Signal reconstruction</span><span data-lang="zh">信号重构</span>
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg>
+              </button></h3>
+              <p id="topic-1"><span data-lang="en">I study how to recover weak signals in noisy detectors, identify lensed events across frequency bands and search for stochastic backgrounds.</span><span data-lang="zh">我研究如何从多个探测器的噪声中恢复微弱信号、识别多频段引力透镜事件，并搜寻随机引力波背景。</span></p>
+            </div>
+            <div class="topic">
+              <h3><button type="button" data-topic="2" aria-expanded="false" aria-controls="topic-2">
+                <span class="ordinal" aria-hidden="true">03</span><span data-lang="en">Bayesian inference</span><span data-lang="zh">贝叶斯推断</span>
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg>
+              </button></h3>
+              <p id="topic-2"><span data-lang="en">I combine deep learning and Bayesian inference to estimate binary parameters, quantify uncertainties and explore correlations between masses.</span><span data-lang="zh">我结合深度学习与贝叶斯推断，快速估计双星参数，量化不确定性，并研究两颗星质量之间的关联。</span></p>
+            </div>
+            <div class="topic">
+              <h3><button type="button" data-topic="3" aria-expanded="false" aria-controls="topic-3">
+                <span class="ordinal" aria-hidden="true">04</span><span data-lang="en">Neutron-star physics</span><span data-lang="zh">中子星物理</span>
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg>
+              </button></h3>
+              <p id="topic-3"><span data-lang="en">I investigate how tidal deformation and resonant oscillations in binary neutron stars can reveal the properties of dense matter.</span><span data-lang="zh">我研究双中子星旋近时的潮汐形变和共振激发，探索如何用引力波约束致密物质状态方程。</span></p>
+            </div>
+          </div>
+          <figure class="study">
+            <canvas id="diagram" role="img" aria-label="Waveform illustration"></canvas>
             <figcaption>
-              <span>Observation 01</span>
-              <strong data-lang="zh">双中子星潮汐演化</strong>
-              <strong data-lang="en">Binary neutron-star tidal evolution</strong>
+              <span class="diagram-title"></span>
+              <button type="button" class="replay"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v6h6M4.5 10a8 8 0 1 1 1.2 7.6"/></svg><span data-lang="en">Replay</span><span data-lang="zh">重播</span></button>
             </figcaption>
           </figure>
         </div>
       </section>
 
-      <section class="section research-section" id="research">
-        <div class="section-inner">
-          <header class="section-heading">
-            <div>
-              <p class="section-kicker">
-                <span data-lang="zh">研究</span>
-                <span data-lang="en">Research</span>
-              </p>
-              <h2 data-lang="zh">从波形到物理解释</h2>
-              <h2 data-lang="en">From waveforms to physical interpretation</h2>
-            </div>
-            <p data-lang="zh">以物理模型约束数据驱动方法，使快速推断不仅追求精度，也能服务于真实观测和中子星内部物理研究。</p>
-            <p data-lang="en">Physics-informed data-driven methods for fast, accurate, and interpretable analysis of real gravitational-wave observations.</p>
-          </header>
-
-          <div class="research-list">
-            <article>
-              <span class="research-index">01</span>
-              <div>
-                <h3 data-lang="zh">波形生成、重构与去噪</h3>
-                <h3 data-lang="en">Waveform Generation, Reconstruction, and Denoising</h3>
-                <p data-lang="zh">利用深度学习模型学习致密双星波形族的低维结构，实现快速波形生成、信号重构和噪声背景下的稳健恢复。</p>
-                <p data-lang="en">Learning compact representations of waveform families for fast generation, signal reconstruction, and robust recovery under noisy observational conditions.</p>
-              </div>
-            </article>
-            <article>
-              <span class="research-index">02</span>
-              <div>
-                <h3 data-lang="zh">参数估计与不确定性量化</h3>
-                <h3 data-lang="en">Parameter Estimation and Uncertainty Quantification</h3>
-                <p data-lang="zh">面向 BNS、NSBH 和中等质量黑洞并合构建快速参数估计流程，关注后验结构、参数退化关系和模型不确定性的表达。</p>
-                <p data-lang="en">Developing fast inference workflows for BNS, NSBH, and intermediate-mass black hole mergers, with attention to posterior structure, degeneracies, and model uncertainty.</p>
-              </div>
-            </article>
-            <article>
-              <span class="research-index">03</span>
-              <div>
-                <h3 data-lang="zh">信号识别、多频段探测与背景分析</h3>
-                <h3 data-lang="en">Signal Identification, Multiband Detection, and Backgrounds</h3>
-                <p data-lang="zh">研究引力波信号识别、多频段透镜化信号探测和随机引力波背景相关的数据分析问题，关注观测条件和算法稳健性。</p>
-                <p data-lang="en">Studying signal identification, multiband detection of lensed events, and data-analysis problems related to stochastic gravitational-wave backgrounds.</p>
-              </div>
-            </article>
-            <article>
-              <span class="research-index">04</span>
-              <div>
-                <h3 data-lang="zh">中子星内部物理与状态方程</h3>
-                <h3 data-lang="en">Neutron-Star Internal Physics and Equation of State</h3>
-                <p data-lang="zh">围绕中子星内部物理建立可解释的机器学习分析流程，从精细波形效应中提取潮汐参数和状态方程信息。</p>
-                <p data-lang="en">Building interpretable machine-learning workflows to extract tidal parameters and equation-of-state information from subtle waveform effects.</p>
-              </div>
-            </article>
-          </div>
+      <section class="wrap section" id="publications">
+        <div class="section-heading">
+          <h2><span data-lang="en">Selected publications</span><span data-lang="zh">代表论文</span></h2>
+          <a class="all-papers" href="https://inspirehep.net/authors/2806423?ui-citation-summary=true&amp;ui-exclude-self-citations=true" target="_blank" rel="noreferrer"><span data-lang="en">All publications on INSPIRE</span><span data-lang="zh">在 INSPIRE 查看全部论文</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
         </div>
+        <div id="publication-list" data-selection="featured"></div>
       </section>
 
-      <section class="section science-section" id="science">
-        <div class="section-inner">
-          <header class="section-heading science-heading">
-            <div>
-              <p class="section-kicker">
-                <span data-lang="zh">科学图景</span>
-                <span data-lang="en">Scientific atlas</span>
-              </p>
-              <h2 data-lang="zh">让模型回到可解释的物理过程</h2>
-              <h2 data-lang="en">Returning models to interpretable physics</h2>
-            </div>
-          </header>
-
-          <div class="science-stories">
-            <figure class="science-story">
-              <div class="science-image">
-                <img src="assets/img/science-tidal-evolution.png" alt="双中子星潮汐演化与引力波传播示意图" />
-              </div>
-              <figcaption>
-                <span>01 / Source dynamics</span>
-                <div>
-                  <h3 data-lang="zh">潮汐效应如何写入波形</h3>
-                  <h3 data-lang="en">How tidal effects enter the waveform</h3>
-                  <p data-lang="zh">双中子星旋近过程中，轨道收缩、潮汐形变和并合动力学共同改变引力波相位与振幅，为状态方程约束提供观测入口。</p>
-                  <p data-lang="en">Orbital decay, tidal deformation, and merger dynamics imprint measurable changes on gravitational-wave phase and amplitude.</p>
-                </div>
-              </figcaption>
-            </figure>
-
-            <figure class="science-story science-story-reverse">
-              <div class="science-image">
-                <img src="assets/img/science-multidetector-reconstruction.png" alt="多台引力波探测器联合重构同一宇宙信号的示意图" />
-              </div>
-              <figcaption>
-                <span>02 / Coherent inference</span>
-                <div>
-                  <h3 data-lang="zh">从多探测器数据恢复同一信号</h3>
-                  <h3 data-lang="en">Recovering one signal across multiple detectors</h3>
-                  <p data-lang="zh">联合不同探测器的应变数据和噪声特征，可提升微弱信号识别、波形重构以及源参数推断的稳定性。</p>
-                  <p data-lang="en">Coherent analysis combines detector responses and noise conditions to stabilize signal recovery and source inference.</p>
-                </div>
-              </figcaption>
-            </figure>
-
-            <figure class="science-story">
-              <div class="science-image">
-                <img src="assets/img/science-eos-inference.png" alt="由引力波观测约束中子星状态方程与内部结构的示意图" />
-              </div>
-              <figcaption>
-                <span>03 / Dense matter</span>
-                <div>
-                  <h3 data-lang="zh">由后验分布走向致密物质</h3>
-                  <h3 data-lang="en">From posterior structure to dense matter</h3>
-                  <p data-lang="zh">将质量、半径和潮汐形变的联合约束映射到状态方程空间，可以把机器学习推断转化为对中子星内部物理的可解释认识。</p>
-                  <p data-lang="en">Joint constraints on mass, radius, and tidal deformability connect machine-learning inference to neutron-star matter.</p>
-                </div>
-              </figcaption>
-            </figure>
-          </div>
+      <section class="wrap section contact" id="contact">
+        <div>
+          <h2><span data-lang="en">Contact</span><span data-lang="zh">联系我</span></h2>
+          <p><span data-lang="en">I welcome questions and collaborations in astrophysics, cosmology and machine learning.</span><span data-lang="zh">欢迎交流天体物理、宇宙学与机器学习的交叉研究。</span></p>
         </div>
-      </section>
-
-      <section class="section publication-section" id="publications">
-        <div class="section-inner publication-layout">
-          <header class="section-heading publication-heading">
-            <div>
-              <p class="section-kicker">
-                <span data-lang="zh">论文</span>
-                <span data-lang="en">Publications</span>
-              </p>
-              <h2 data-lang="zh">学术论文</h2>
-              <h2 data-lang="en">Publications</h2>
-            </div>
-          </header>
-          <a class="publication-portal publication-portal--inspire" href="https://inspirehep.net/authors/2806423?ui-citation-summary=true" target="_blank" rel="noopener noreferrer">
-            <span class="inspire-copy">
-              <strong data-lang="zh">查看我的学术论文</strong>
-              <strong data-lang="en">View my publications</strong>
-            </span>
-            <span class="inspire-mark" aria-hidden="true">
-              <span class="inspire-orbit"></span>
-              <span class="inspire-arrow">&#8599;</span>
-            </span>
-          </a>
-        </div>
-      </section>
-
-      <section class="section contact-section" id="contact">
-        <div class="section-inner contact-grid">
-          <div>
-            <p class="section-kicker">
-              <span data-lang="zh">联系</span>
-              <span data-lang="en">Contact</span>
-            </p>
-            <h2 data-lang="zh">欢迎讨论天体物理、宇宙学等领域与深度学习的交叉研究</h2>
-            <h2 data-lang="en">Let's discuss deep learning in astrophysics, cosmology, and related fields</h2>
-          </div>
-          <div class="contact-actions">
-            <a class="primary-link" href="mailto:sunmengfei22@gmail.com" data-i18n="emailMe">Email Me</a>
-            <a class="secondary-link" href="https://github.com/thisshy" target="_blank" rel="noreferrer">GitHub</a>
-          </div>
-        </div>
+        <a class="email" href="mailto:sunmengfei22@gmail.com">sunmengfei22@gmail.com <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
       </section>
     </main>
-
-    <footer class="site-footer">
-      <p>
-        <span>© 2026 孙孟飞 / Mengfei Sun</span>
-        <span>Gravitational-Wave Machine Learning</span>
-      </p>
+    <footer class="wrap site-footer">
+      <span>© 2026 Mengfei Sun</span>
       <div class="visit-counter">
-        <img
-          src="https://api.visitorbadge.io/api/visitors?path=https%3A%2F%2Fthisshy.github.io%2Facademic-homepage-smf%2F&amp;label=VISITS&amp;labelColor=%2303090c&amp;countColor=%2303090c&amp;style=flat&amp;labelStyle=upper"
-          alt="Homepage visits"
-        />
+        <img loading="lazy" src="https://api.visitorbadge.io/api/visitors?path=https%3A%2F%2Fthisshy.github.io%2Facademic-homepage-smf%2F&amp;label=VISITS&amp;labelColor=%2303090c&amp;countColor=%2303090c&amp;style=flat&amp;labelStyle=upper" alt="Homepage visits" />
       </div>
+      <a href="#home"><span data-lang="en">Back to top</span><span data-lang="zh">回到顶部</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 14l7 7 7-7"/></svg></a>
     </footer>
-
-    <script src="assets/js/main.js?v=20261209"></script>
   </body>
 </html>

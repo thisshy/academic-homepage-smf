@@ -1,20 +1,3 @@
-const translations = {
-  zh: {
-    navResearch: "研究方向",
-    navPublications: "论文",
-    navContact: "联系",
-    emailMe: "发送邮件",
-    date: "日期",
-  },
-  en: {
-    navResearch: "Research",
-    navPublications: "Publications",
-    navContact: "Contact",
-    emailMe: "Email Me",
-    date: "Date",
-  },
-};
-
 const publications = [
   {
     year: "2026",
@@ -186,315 +169,134 @@ const publications = [
   },
 ];
 
-const languagePreferenceKey = "site-language-preference";
-let currentLang = localStorage.getItem(languagePreferenceKey) === "zh" ? "zh" : "en";
+// Keep the featured papers and the archive on the same set of records.
+const featured = ["2511.09107", "2503.19512", "2307.16437"];
+const preference = "site-language-preference";
+const header = document.querySelector(".site-header");
+const menu = header.querySelector(".menu");
+const nav = header.querySelector("nav");
 
-function highlightAuthor(authors) {
-  return authors.replaceAll("Mengfei Sun", '<strong class="author-self">Mengfei Sun</strong>');
+function renderPapers(lang) {
+  const list = document.querySelector("#publication-list");
+  const selected = list.dataset.selection === "featured";
+  const papers = selected
+    ? featured.map(id => publications.find(paper => paper.arxiv.endsWith("/" + id)))
+    : publications.slice().sort((a, b) => b.date.localeCompare(a.date));
+
+  const link = (url, label) => `<a href="${url}" target="_blank" rel="noreferrer">${label}</a>`;
+  list.innerHTML = papers.map(paper => {
+    const authors = paper.authors.replace("Mengfei Sun", "<strong>Mengfei Sun</strong>");
+    return `<article class="paper">
+      <span class="year">${paper.year}</span>
+      <div lang="en">
+        <h3>${link(paper.url, paper.title)}</h3>
+        <p>${authors}</p>
+        <p class="venue">${paper.venue[lang]}${selected ? "" : " · " + paper.date}</p>
+      </div>
+      <div class="sources">
+        ${selected ? "" : link(paper.url, "INSPIRE")}
+        ${paper.doi ? link(paper.doi, "DOI") : ""}
+        ${link(paper.arxiv, "arXiv")}
+      </div>
+    </article>`;
+  }).join("");
 }
 
 function setLanguage(lang) {
-  currentLang = lang;
   document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
-  document.body.classList.toggle("lang-zh", lang === "zh");
-  document.body.classList.toggle("lang-en", lang === "en");
-
-  document.querySelectorAll("[data-lang-switch]").forEach((button) => {
-    button.classList.toggle("active", button.dataset.langSwitch === lang);
+  document.querySelectorAll("[data-lang-switch]").forEach(button => {
+    button.setAttribute("aria-pressed", button.dataset.langSwitch === lang);
   });
-
-  document.querySelectorAll("[data-i18n]").forEach((node) => {
-    const key = node.dataset.i18n;
-    node.textContent = translations[lang][key] || node.textContent;
-  });
-
-  renderPublications();
-  updatePublicationCount();
+  menu.setAttribute("aria-label", lang === "zh" ? "菜单" : "Menu");
+  nav.setAttribute("aria-label", lang === "zh" ? "导航" : "Navigation");
+  renderPapers(lang);
+  document.dispatchEvent(new Event("site:language"));
 }
 
-function updatePublicationCount() {
-  const count = document.querySelector("#publication-count");
-  if (count) count.textContent = publications.length;
-}
+let initialLanguage;
+try { initialLanguage = localStorage.getItem(preference); } catch { /* Storage may be disabled. */ }
+setLanguage(initialLanguage === "zh" ? "zh" : "en");
 
-function renderPublications() {
-  const list = document.querySelector("#publication-list");
-  if (!list) return;
-
-  const filtered = publications.slice().sort((a, b) => b.date.localeCompare(a.date));
-
-  list.innerHTML = filtered
-    .map((publication) => {
-      const links = [
-        publication.url ? `<a href="${publication.url}" target="_blank" rel="noreferrer">INSPIRE</a>` : "",
-        publication.doi ? `<a href="${publication.doi}" target="_blank" rel="noreferrer">DOI</a>` : "",
-        publication.arxiv ? `<a href="${publication.arxiv}" target="_blank" rel="noreferrer">arXiv</a>` : "",
-      ]
-        .filter(Boolean)
-        .join("");
-
-      const venue = typeof publication.venue === "string" ? publication.venue : publication.venue[currentLang];
-      const dateLabel = translations[currentLang].date;
-
-      return `
-        <article class="publication-card" data-type="${publication.type}">
-          <div class="publication-year">${publication.year}</div>
-          <div class="publication-content">
-            <h3 class="publication-title">${publication.title}</h3>
-            <p class="publication-meta">${highlightAuthor(publication.authors)}</p>
-            <p class="publication-venue">${venue} · ${dateLabel}: ${publication.date}</p>
-          </div>
-          <div class="publication-links">${links}</div>
-        </article>
-      `;
-    })
-    .join("");
-}
-
-function initCosmicCanvas() {
-  const canvas = document.querySelector("#cosmic-canvas");
-  if (!canvas) return;
-
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const ctx = canvas.getContext("2d", { alpha: true });
-  const pointer = { x: 0, y: 0, active: false };
-  const hero = document.querySelector(".hero-section");
-  let width = 0;
-  let height = 0;
-  let dpr = 1;
-  let stars = [];
-  let raf = 0;
-  let start = performance.now();
-
-  function resize() {
-    const rect = canvas.getBoundingClientRect();
-    width = Math.max(1, Math.floor(rect.width));
-    height = Math.max(1, Math.floor(rect.height));
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const count = width < 700 ? 70 : 140;
-    stars = Array.from({ length: count }, () => ({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      r: Math.random() * 1.7 + 0.3,
-      vx: (Math.random() - 0.5) * 0.18,
-      vy: (Math.random() - 0.5) * 0.14,
-      phase: Math.random() * Math.PI * 2,
-    }));
-  }
-
-  function drawParticles(time) {
-    ctx.save();
-    for (const star of stars) {
-      const mousePull = pointer.active ? Math.max(0, 1 - Math.hypot(pointer.x - star.x, pointer.y - star.y) / 240) : 0;
-      star.x += star.vx + mousePull * (pointer.x - star.x) * 0.002;
-      star.y += star.vy + mousePull * (pointer.y - star.y) * 0.002;
-
-      if (star.x < -20) star.x = width + 20;
-      if (star.x > width + 20) star.x = -20;
-      if (star.y < -20) star.y = height + 20;
-      if (star.y > height + 20) star.y = -20;
-
-      const pulse = 0.45 + Math.sin(time * 0.004 + star.phase) * 0.28 + mousePull * 0.6;
-      ctx.beginPath();
-      ctx.fillStyle = `rgba(132, 247, 255, ${Math.max(0.18, pulse)})`;
-      ctx.arc(star.x, star.y, star.r + mousePull * 1.4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.restore();
-  }
-
-  function frame(now) {
-    const time = now - start;
-    ctx.clearRect(0, 0, width, height);
-    drawParticles(time);
-    raf = requestAnimationFrame(frame);
-  }
-
-  function startAnimation() {
-    cancelAnimationFrame(raf);
-    resize();
-    start = performance.now();
-    if (!reduceMotion.matches) raf = requestAnimationFrame(frame);
-  }
-
-  window.addEventListener("resize", resize);
-  window.addEventListener("pointermove", (event) => {
-    const rect = canvas.getBoundingClientRect();
-    pointer.x = event.clientX - rect.left;
-    pointer.y = event.clientY - rect.top;
-    pointer.active = true;
-
-    if (hero) {
-      const nx = (pointer.x / Math.max(1, rect.width) - 0.5) * 40;
-      const ny = (pointer.y / Math.max(1, rect.height) - 0.5) * 40;
-      hero.style.setProperty("--parallax-a-x", `${-nx * 0.18}px`);
-      hero.style.setProperty("--parallax-a-y", `${-ny * 0.12}px`);
-      hero.style.setProperty("--parallax-b-x", `${-nx * 0.28}px`);
-      hero.style.setProperty("--parallax-b-y", `${-ny * 0.18}px`);
-      hero.style.setProperty("--parallax-c-x", `${-nx * 0.36}px`);
-      hero.style.setProperty("--parallax-c-y", `${-ny * 0.22}px`);
-    }
-  });
-  window.addEventListener("pointerleave", () => {
-    pointer.active = false;
-    if (hero) {
-      ["--parallax-a-x", "--parallax-a-y", "--parallax-b-x", "--parallax-b-y", "--parallax-c-x", "--parallax-c-y"].forEach((name) => {
-        hero.style.setProperty(name, "0px");
-      });
-    }
-  });
-  reduceMotion.addEventListener?.("change", startAnimation);
-
-  startAnimation();
-}
-
-document.querySelectorAll("[data-lang-switch]").forEach((button) => {
+document.querySelectorAll("[data-lang-switch]").forEach(button => {
   button.addEventListener("click", () => {
-    const selectedLang = button.dataset.langSwitch;
-    setLanguage(selectedLang);
-    localStorage.setItem(languagePreferenceKey, selectedLang);
+    const next = button.dataset.langSwitch;
+    setLanguage(next);
+    try { localStorage.setItem(preference, next); } catch { /* In-memory switching still works. */ }
   });
 });
 
-function initScrollExperience() {
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const progressBar = document.querySelector(".scroll-progress span");
-  const revealSelector = ".section-heading, .research-list article, .science-story, .publication-portal, .contact-grid, .publication-card";
-  const observedRevealItems = new WeakSet();
-  let revealObserver;
-  let ticking = false;
-
-  document.body.classList.add("motion-ready");
-
-  function attachRevealItems() {
-    document.querySelectorAll(revealSelector).forEach((item, index) => {
-      if (observedRevealItems.has(item)) return;
-      observedRevealItems.add(item);
-      item.classList.add("reveal-item");
-      item.style.setProperty("--reveal-delay", `${Math.min(index % 4, 3) * 70}ms`);
-
-      if (reduceMotion.matches || !revealObserver) {
-        item.classList.add("is-visible");
-      } else {
-        revealObserver.observe(item);
-      }
-    });
+function showMenu(open) {
+  menu.setAttribute("aria-expanded", open);
+  nav.classList.toggle("open", open);
+}
+menu.addEventListener("click", event => {
+  const opening = !nav.classList.contains("open");
+  showMenu(opening);
+  if (opening && event.detail === 0) nav.querySelector("a").focus();
+});
+document.addEventListener("click", event => {
+  if (!menu.contains(event.target)) showMenu(false);
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && nav.classList.contains("open")) {
+    showMenu(false);
+    menu.focus();
   }
+});
+header.addEventListener("focusout", event => {
+  if (!header.contains(event.relatedTarget)) showMenu(false);
+});
+matchMedia("(max-width: 720px)").addEventListener("change", () => showMenu(false));
 
-  if (!reduceMotion.matches && "IntersectionObserver" in window) {
-    revealObserver = new IntersectionObserver(
-      (entries, observer) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          entry.target.classList.add("is-visible");
-          observer.unobserve(entry.target);
-        });
-      },
-      { threshold: 0.14, rootMargin: "0px 0px -8% 0px" },
-    );
-  }
-
-  attachRevealItems();
-
-  const sectionLinks = Array.from(document.querySelectorAll('.nav-links a[href^="#"]'))
-    .map((link) => ({ link, section: document.querySelector(link.getAttribute("href")) }))
-    .filter((item) => item.section);
-  const parallaxImages = Array.from(document.querySelectorAll(".science-image img"));
-
-  function updateScrollEffects() {
-    const scrollTop = window.scrollY || document.documentElement.scrollTop;
-    const scrollRange = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-
-    if (progressBar) {
-      progressBar.style.transform = `scaleX(${Math.min(1, Math.max(0, scrollTop / scrollRange))})`;
-    }
-
-    if (sectionLinks.length) {
-      const marker = window.innerHeight * 0.38;
-      let active = sectionLinks[0];
-      sectionLinks.forEach((item) => {
-        if (item.section.getBoundingClientRect().top <= marker) active = item;
-      });
-      sectionLinks.forEach((item) => {
-        if (item === active) item.link.setAttribute("aria-current", "true");
-        else item.link.removeAttribute("aria-current");
-      });
-    }
-
-    if (!reduceMotion.matches) {
-      parallaxImages.forEach((image) => {
-        const rect = image.parentElement.getBoundingClientRect();
-        const centerOffset = window.innerHeight / 2 - (rect.top + rect.height / 2);
-        const shift = Math.max(-18, Math.min(18, (centerOffset / window.innerHeight) * 22));
-        image.style.setProperty("--parallax-y", `${shift.toFixed(2)}px`);
-      });
-    }
-
-    ticking = false;
-  }
-
-  function requestScrollUpdate() {
-    if (ticking) return;
-    ticking = true;
-    window.requestAnimationFrame(updateScrollEffects);
-  }
-
-  window.addEventListener("scroll", requestScrollUpdate, { passive: true });
-  window.addEventListener("resize", requestScrollUpdate);
-  requestScrollUpdate();
-
-  const count = document.querySelector("#publication-count");
-  if (count) {
-    const target = Number.parseInt(count.textContent, 10) || 0;
-    let hasAnimated = false;
-
-    function animateCount() {
-      if (hasAnimated) return;
-      hasAnimated = true;
-      if (reduceMotion.matches) {
-        count.textContent = String(target);
-        return;
-      }
-
-      const start = performance.now();
-      const duration = 720;
-      count.textContent = "0";
-
-      function frame(now) {
-        const progress = Math.min(1, (now - start) / duration);
-        const eased = 1 - Math.pow(1 - progress, 3);
-        count.textContent = String(Math.round(target * eased));
-        if (progress < 1) window.requestAnimationFrame(frame);
-      }
-
-      window.requestAnimationFrame(frame);
-    }
-
-    if ("IntersectionObserver" in window && !reduceMotion.matches) {
-      const countObserver = new IntersectionObserver(
-        (entries, observer) => {
-          if (!entries.some((entry) => entry.isIntersecting)) return;
-          animateCount();
-          observer.disconnect();
-        },
-        { threshold: 0.5 },
-      );
-      countObserver.observe(count);
-    } else {
-      animateCount();
+const sections = [...document.querySelectorAll("main section[id]")];
+if (sections.length) {
+  function markSection() {
+    const current = sections.filter(section => section.getBoundingClientRect().top <= innerHeight * .35).pop();
+    const atEnd = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+    for (const link of nav.querySelectorAll("a")) {
+      const id = atEnd ? "contact" : current?.id;
+      if (link.hash === "#" + id) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
     }
   }
-
-  document.querySelectorAll("[data-lang-switch]").forEach((button) => {
-    button.addEventListener("click", () => window.requestAnimationFrame(attachRevealItems));
-  });
+  window.addEventListener("scroll", markSection, { passive: true });
+  window.addEventListener("resize", markSection);
+  markSection();
 }
 
-setLanguage(currentLang);
-initCosmicCanvas();
-initScrollExperience();
+// A single seeded exposure behind the moving binary. No per-frame sky pass.
+function drawSky(canvas) {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  const scale = Math.min(2, devicePixelRatio);
+  canvas.width = w * scale;
+  canvas.height = h * scale;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(scale, scale);
+  let seed = 119;
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < w * h / 395; i++) {
+    const x = random() * w, y = random() * h;
+    const depth = random() ** 4;
+    const bright = random() > .982;
+    const fade = w <= 900 ? y / h : x / w;
+    const color = random() > .88 ? "#ffe0bd" : random() > .45 ? "#cce4ff" : "#84baff";
+    ctx.globalAlpha = (.14 + depth * .76) * Math.min(1, .27 + fade);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, (bright ? .95 : .24) + depth * .7, 0, 2 * Math.PI);
+    ctx.fill();
+    if (bright) {
+      const glow = ctx.createRadialGradient(x, y, 0, x, y, 9);
+      glow.addColorStop(0, color + "ba");
+      glow.addColorStop(.26, color + "40");
+      glow.addColorStop(1, color + "00");
+      ctx.fillStyle = glow;
+      ctx.fillRect(x - 9, y - 9, 18, 18);
+    }
+  }
+}
+
+const sky = document.querySelector(".sky");
+if (sky) {
+  new ResizeObserver(() => drawSky(sky)).observe(sky);
+}

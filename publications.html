@@ -3,81 +3,44 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Publications - Mengfei Sun</title>
-    <meta
-      name="description"
-      content="Mengfei Sun's representative publications in gravitational-wave machine learning and compact-binary astrophysics."
-    />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="assets/css/styles.css" />
+    <meta name="theme-color" content="#060c17" />
+    <title>Publications | Mengfei Sun 孙孟飞 | Gravitational Waves &amp; Machine Learning</title>
+    <meta name="description" content="Research papers and preprints by Mengfei Sun." />
+    <link rel="icon" href="assets/img/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/css/styles.css?v=20261212" />
+    <script defer src="assets/js/main.js?v=20261212"></script>
   </head>
-  <body class="lang-en publication-page">
-    <a class="skip-link" href="#main">Skip to content</a>
-    <div class="scroll-progress" aria-hidden="true"><span></span></div>
-
-    <header class="site-header" id="home">
-      <div class="header-inner">
-        <a class="brand" href="index.html#home" aria-label="Mengfei Sun homepage">
-          <span class="brand-text">
-            <strong data-lang="zh">孙孟飞</strong>
-            <strong data-lang="en">Mengfei Sun</strong>
-            <em>GW · ML · Astrophysics</em>
-          </span>
-        </a>
-
-        <nav class="nav-links" aria-label="Primary navigation">
-          <a href="index.html#research" data-i18n="navResearch">Research</a>
-          <a href="index.html#science">
-            <span data-lang="zh">科学图景</span>
-            <span data-lang="en">Science</span>
-          </a>
-          <a href="https://inspirehep.net/authors/2806423?ui-citation-summary=true" target="_blank" rel="noopener noreferrer" data-i18n="navPublications">Publications</a>
-          <a href="index.html#contact" data-i18n="navContact">Contact</a>
+  <body id="home" class="archive">
+    <a class="skip-link" href="#main"><span data-lang="en">Skip to content</span><span data-lang="zh">跳至正文</span></a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="index.html#home"><svg class="signature" viewBox="0 0 54 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" aria-hidden="true"><path d="M1 16h4c3 0 3-2 5-2s2 5 4 5 2-9 4-9 2 14 4 14 2-22 4-22 2 28 4 28 2-22 4-22 2 12 4 12 2-6 4-6 2 2 5 2h6"/></svg> <span data-lang="en">Mengfei Sun</span><span data-lang="zh">孙孟飞</span></a>
+        <nav id="navigation" aria-label="Navigation">
+          <a href="index.html#research"><span data-lang="en">Research</span><span data-lang="zh">研究方向</span></a>
+          <a href="index.html#publications"><span data-lang="en">Publications</span><span data-lang="zh">代表论文</span></a>
+          <a href="index.html#contact"><span data-lang="en">Contact</span><span data-lang="zh">联系</span></a>
         </nav>
-
-        <div class="header-actions" aria-label="Language switcher">
-          <button class="lang-button" type="button" data-lang-switch="zh">中文</button>
-          <button class="lang-button active" type="button" data-lang-switch="en">EN</button>
+        <div class="languages" role="group" aria-label="Language / 语言">
+          <button type="button" data-lang-switch="en" lang="en" aria-pressed="true">EN</button>
+          <span aria-hidden="true">/</span>
+          <button type="button" data-lang-switch="zh" lang="zh-CN" aria-pressed="false">中文</button>
         </div>
+        <button class="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="navigation">
+          <span></span><span></span>
+        </button>
       </div>
     </header>
-
-    <main id="main">
-      <section class="publication-page-hero">
-        <canvas class="hero-canvas" id="cosmic-canvas" aria-hidden="true"></canvas>
-        <div class="section-inner">
-          <p class="section-kicker">
-            <span data-lang="zh">研究档案</span>
-            <span data-lang="en">Research archive</span>
-          </p>
-          <h1 data-lang="zh">学术论文</h1>
-          <h1 data-lang="en">Publications</h1>
-          <p data-lang="zh">围绕引力波机器学习、致密双星物理与空间引力波探测开展的论文与预印本。</p>
-        </div>
-      </section>
-
-      <section class="publication-archive" id="publications">
-        <div class="section-inner">
-          <div class="publication-list" id="publication-list" aria-live="polite"></div>
-        </div>
-      </section>
+    <main id="main" class="wrap section">
+      <div class="section-heading">
+        <h1><span data-lang="en">Publications</span><span data-lang="zh">论文与预印本</span></h1>
+        <a class="all-papers" href="https://inspirehep.net/authors/2806423?ui-citation-summary=true&amp;ui-exclude-self-citations=true" target="_blank" rel="noreferrer"><span data-lang="en">All publications on INSPIRE</span><span data-lang="zh">在 INSPIRE 查看全部论文</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      </div>
+      <div id="publication-list"></div>
     </main>
-
-    <footer class="site-footer">
-      <p>
-        <span>© 2026 孙孟飞 / Mengfei Sun</span>
-        <a href="index.html">
-          <span data-lang="zh">返回主页</span>
-          <span data-lang="en">Back to homepage</span>
-        </a>
-      </p>
+    <footer class="wrap site-footer">
+      <span>© 2026 Mengfei Sun</span>
+      <a href="index.html"><span data-lang="en">Home</span><span data-lang="zh">主页</span></a>
+      <a href="#home"><span data-lang="en">Back to top</span><span data-lang="zh">回到顶部</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 14l7 7 7-7"/></svg></a>
     </footer>
-
-    <script src="assets/js/main.js?v=20261209"></script>
   </body>
 </html>
