@@ -11,20 +11,50 @@
   let topic = 0, visible = false, frame, elapsed = 0, previous;
   let w, h, fontSize;
 
-  // All four illustrations use synthetic, dimensionless examples.
-  let seed = 142;
-  const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  const normal = () => Math.sqrt(-2 * Math.log(rand())) * Math.cos(tau * rand());
-  const noise = Array.from({ length: 640 }, normal);
-  const cloud = Array.from({ length: 1350 }, () => [normal(), normal()]);
-  const amplitude = u => (.022 / (1.022 - u)) ** .25;
-  const angle = u => tau * 15 * (1 - (1 - .978 * u) ** .625);
-  const plus = u => amplitude(u) * Math.cos(angle(u));
-  const cross = u => amplitude(u) * Math.sin(angle(u));
-  const observed = noise.map((value, i) => plus(i / (noise.length - 1)) + .4 * value);
-  // Least-squares fit of just the amplitude for a known template.
-  const fit = observed.reduce((sum, v, i) => sum + v * plus(i / (noise.length-1)), 0)
-    / observed.reduce((sum, _, i) => sum + plus(i / (noise.length-1)) ** 2, 0);
+  // Deterministic synthetic strain. F+, F×, time shifts and noise levels
+  // are illustrative, not an observing run or a named detector network.
+  const { orbit, active, duration, plunge, inner } = binaryModel;
+  const count = 840;
+  const detectors = [
+    { fp: .82, fx: .24, lag: 0, sigma: .19 },
+    { fp: -.57, fx: .69, lag: 2, sigma: .23 },
+    { fp: .18, fx: -.81, lag: 4, sigma: .21 },
+  ];
+  function noiseSeries() {
+    let seed = 142;
+    const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    return detectors.map(({lag}) => Float64Array.from({length: count+lag+1},
+      () => Math.sqrt(-2*Math.log(rand()))*Math.cos(tau*rand())));
+  }
+  const noise = noiseSeries();
+  const sample = fn => Array.from({length:count+1}, (_,i) => fn(i*duration/count));
+  const circular = sample(t => orbit(t,0,0));
+  const reference = { plus: circular.map(s => s.plus), cross: circular.map(s => s.cross) };
+  let signal, inferred, tides;
+  function buildSignal() {
+    const states = sample(t => orbit(t));
+    inferred = tides = null;
+    signal = { plus: states.map(s => s.plus), cross: states.map(s => s.cross) };
+    for (const [k,d] of detectors.entries()) {
+      d.strain = noise[k].map((n,i) => {
+        const source = states[i-d.lag];
+        return d.sigma*n + (source ? d.fp*source.plus + d.fx*source.cross : 0);
+      });
+    }
+    // Align arrival times and solve the weighted two-polarization system
+    // independently at every epoch. Smooth only the displayed estimate.
+    let pp = 0, px = 0, xx = 0;
+    for (const {fp,fx,sigma} of detectors) {
+      pp += fp*fp/sigma**2;
+      px += fp*fx/sigma**2;
+      xx += fx*fx/sigma**2;
+    }
+    const raw = states.map((_,i) => detectors.reduce((sum,d) =>
+      sum + (xx*d.fp-px*d.fx)*d.strain[i+d.lag]/d.sigma**2, 0)/(pp*xx-px*px));
+    const kernel = [1,4,6,4,1];
+    signal.recovered = raw.map((_,i) =>
+      kernel.reduce((sum,k,j) => sum+k*raw[Math.min(count,Math.max(0,i+j-2))],0)/16);
+  }
 
   function line(x1, y1, x2, y2, color, width = 1) {
     ctx.strokeStyle = color;
@@ -55,85 +85,174 @@
       line(x, at, x + width, at, "#91bbee1c");
     }
   }
-  function plot(x, width, y, height, fn, color, count, weight = 1.7) {
+  function drawTrace(data, x, y, width, scale, color, t, weight = 1.55) {
+    const n = data.length-1, end = Math.round(t*n);
     ctx.strokeStyle = color;
     ctx.lineJoin = "round";
     ctx.lineWidth = weight;
     ctx.beginPath();
-    for (let i = 0; i <= count; i++) {
-      ctx.lineTo(x + width * (i/count), y - height * fn(i/count, i));
-    }
+    for (let i=0; i<=end; i++) ctx.lineTo(x+width*i/n, y-scale*data[i]);
     ctx.stroke();
   }
 
+  function sweep(t, x, y, width, scale, data, color) {
+    drawTrace(data,x,y,width,scale,color+"40",1,1);
+    drawTrace(data,x,y,width,scale,color,t);
+    if (t<1) dot(x+width*t,y-scale*data[Math.round(t*(data.length-1))],3,color);
+  }
+
   function waveforms(t) {
-    const noisy = topic === 1, x = w * .035, width = w - 2*x;
-    const names = noisy ? [text("Noisy strain", "含噪应变"), text("Template fit", "模板拟合")]
-      : [text("Plus polarization  h₊", "加偏振  h₊"), text("Cross polarization  h×", "叉偏振  h×")];
-    [ice, gold].forEach((color, i) => {
-      const y = h * (.286 + .449*i), amp = .144*h;
-      graph(x, y - amp, width, amp*2, 10, 2);
-      labelAt(names[i], x, y - amp - 11, color);
-      const data = noisy ? (i ? u => fit * plus(u) : (_, j) => observed[j]) : (i ? cross : plus);
-      const n = noisy && !i ? noise.length - 1 : 900;
-      const scale = noisy && !i ? amp * .61 : amp;
-      plot(x, width, y, scale, data, color + "38", n, 1);
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, 0, x + width*t, h);
-      ctx.clip();
-      plot(x, width, y, scale, data, color, n, noisy && !i ? 1 : 1.7);
-      ctx.restore();
-      if (t < 1) dot(x + width*t, y - scale * data(t, Math.round(t*n)), 3.2, color);
+    const x = .04*w, width = w-2*x, amp = h*.142;
+    const compare = active.eccentricity || active.precession;
+    const baseline = text("Circular, fixed plane","圆轨道，无进动");
+    ["plus","cross"].forEach((key,i) => {
+      const y = h*(.295+.446*i), color = i ? gold : ice;
+      const name = i ? text("Cross  h×","叉偏振  h×") : text("Plus  h₊","加偏振  h₊");
+      graph(x,y-amp,width,amp*2,10,2);
+      labelAt(name,x,y-amp-14,color);
+      if (compare) {
+        ctx.setLineDash([3,4]);
+        drawTrace(reference[key],x,y,width,amp,"#94aaca96",1,1);
+        ctx.setLineDash([]);
+      }
+      sweep(t,x,y,width,amp,signal[key],color);
     });
-    labelAt(text("Time", "时间") + "  →", x + width, h*.96, label, "right");
+    if (compare) {
+      const left = x+width-ctx.measureText(baseline).width-2.3*fontSize;
+      ctx.setLineDash([3,4]);
+      line(left,.153*h-14,left+fontSize*1.6,.153*h-14,"#94aaca");
+      ctx.setLineDash([]);
+      labelAt(baseline,x+width,.153*h-14,label,"right");
+    }
+    line(x+width*t,.15*h,x+width*t,.89*h,"#e5f4ff52");
+    labelAt(text("Time","时间")+"  →",x+width,.96*h,label,"right");
+  }
+
+  function reconstruction(t) {
+    const x = w*.085, width = w*.88;
+    labelAt(text("Synthetic detector strain","模拟探测器应变"),x,.055*h);
+    detectors.forEach((d,i) => {
+      const y = (.185+.15*i)*h;
+      labelAt("ABC"[i],x-.035*w,y,ice,"right");
+      line(x,y,x+width,y,"#90bbdf44");
+      const data = d.strain.subarray(0,count+1);
+      drawTrace(data,x,y,width,h*.074,"#7abdf943",1,.8);
+      drawTrace(data,x,y,width,h*.074,"#86cfff",t,.9);
+    });
+    const y = .825*h, amp = h*.148;
+    graph(x,y-amp,width,2*amp,10,2);
+    labelAt(text("Recovered  h₊","重构  h₊"),x,.62*h,gold);
+    labelAt(text("Injected  h₊","注入  h₊"),x+width,.62*h,"#d2e9fd","right");
+    sweep(t,x,y,width,amp,signal.recovered,gold);
+    drawTrace(signal.plus,x,y,width,amp,"#d2e9fdc2",1,1);
+  }
+
+  const nx = 61, ny = 45, maxE = .6, maxCone = 32;
+  // Uniform prior on the displayed grid. Accumulate a Gaussian likelihood
+  // at sparse epochs from the same three data streams as the recovery plot.
+  // Only e0 and beta vary; geometry, orbital phase and noise levels are fixed.
+  function infer() {
+    const likelihood = new Float64Array(nx*ny);
+    const frames = [];
+    for (let step=0; step<27; step++) {
+      const i = Math.round((step+.5)/27*plunge*count/duration);
+      for (let k=0; k<likelihood.length; k++) {
+        const e = maxE*(k%nx)/(nx-1), beta = maxCone*(1-Math.floor(k/nx)/(ny-1));
+        const {plus,cross} = orbit(i*duration/count,e,beta);
+        for (const d of detectors) {
+          const residual = d.strain[i+d.lag] - d.fp*plus - d.fx*cross;
+          likelihood[k] -= .5*(residual/d.sigma)**2;
+        }
+      }
+      if (step%3 === 2) frames.push(posteriorMap(likelihood));
+    }
+    return frames;
+  }
+
+  // Integrate the sorted probability mass, then interpolate the two contour
+  // levels along cell edges. Cache the maps once per injection.
+  function posteriorMap(logP) {
+    const peak = Math.max(...logP);
+    const density = logP.map(v => Math.exp(v-peak));
+    const ranked = density.slice().sort().reverse();
+    const total = ranked.reduce((a,b) => a+b,0);
+    const map = document.createElement("canvas");
+    map.width = nx;
+    map.height = ny;
+    const brush = map.getContext("2d");
+    const pixels = brush.createImageData(nx,ny);
+    for (let i=0; i<density.length; i++) {
+      pixels.data.set([64,165,249,Math.round(210*density[i]**.65)],4*i);
+    }
+    brush.putImageData(pixels,0,0);
+    const contours = [.9,.5].map(mass => {
+      let accumulated = 0, threshold = 0;
+      for (const val of ranked) {
+        threshold = val;
+        accumulated += val;
+        if (accumulated >= mass*total) break;
+      }
+      const path = new Path2D();
+      for (let row=0; row<ny-1; row++) {
+        for (let col=0; col<nx-1; col++) {
+          const i = row*nx+col;
+          const corners = [i,i+1,i+nx+1,i+nx];
+          let first = true;
+          for (let j=0; j<4; j++) {
+            const a = corners[j], b = corners[(j+1)%4];
+            if ((density[a]>=threshold) === (density[b]>=threshold)) continue;
+            const f = (threshold-density[a])/(density[b]-density[a]);
+            const x = a%nx + f*(b%nx-a%nx);
+            const y = Math.floor(a/nx) + f*(Math.floor(b/nx)-Math.floor(a/nx));
+            if (first) path.moveTo(x,y);
+            else path.lineTo(x,y);
+            first = !first;
+          }
+        }
+      }
+      return path;
+    });
+    return {map,contours};
   }
 
   function posterior(t) {
-    const x = w * .13, y = h * .1, width = w * .8, height = h * .75;
-    graph(x, y, width, height, 8, 6);
-    line(x, y, x, y+height, "#91bbee77");
-    line(x, y+height, x+width, y+height, "#91bbee77");
-    labelAt(text("Primary mass", "主星质量") + "  m₁", x+width, h*.958, label, "right");
+    inferred ??= infer();
+    const {map,contours} = inferred[Math.min(inferred.length-1,Math.floor(t*inferred.length))];
+    const x = w*.135, y = h*.17, width = w*.82, height = h*.61;
+    const dx = width/(nx-1), dy = height/(ny-1);
+    graph(x,y,width,height,6,4);
+    ctx.drawImage(map,.5,.5,nx-1,ny-1,x,y,width,height);
+    const colors = [ice,gold];
+    contours.forEach((path,i) => {
+      const scaled = new Path2D();
+      scaled.addPath(path,new DOMMatrix([dx,0,0,dy,x,y]));
+      ctx.strokeStyle = colors[i];
+      ctx.lineWidth = 1.6;
+      ctx.stroke(scaled);
+      const left = x + width*.26*i;
+      line(left,.067*h,left+1.25*fontSize,.067*h,colors[i],2);
+      labelAt(i ? "50%" : "90%",left+1.65*fontSize,.067*h);
+    });
+    const marker = (xm,ym) => {
+      dot(xm,ym,5.4,"#061324");
+      dot(xm,ym,3.1,"#fff6e2");
+    };
+    marker(x+width*.555,.067*h);
+    labelAt(text("Injection","注入值"),x+width*.555+fontSize,.067*h);
+    marker(x+width*active.eccentricity/maxE,y+height*(1-active.precession/maxCone));
     ctx.save();
-    ctx.translate(x - fontSize * 1.65, y);
+    ctx.font = .84*fontSize+'px "Segoe UI", sans-serif';
+    for (let i=0; i<=6; i++) labelAt((i/10).toFixed(1),x+width*i/6,y+height+.068*h,label,"center");
+    for (let i=0; i<=4; i++) labelAt(8*i+"°",x-6,y+height*(1-i/4),label,"right");
+    ctx.restore();
+    labelAt(text("Initial eccentricity  e₀","初始偏心率  e₀"),x+width/2,.95*h,label,"center");
+    ctx.save();
+    ctx.translate(.025*w,y+height/2);
     ctx.rotate(-Math.PI/2);
-    labelAt(text("Secondary mass", "伴星质量") + "  m₂", 0, 0, label, "right");
+    labelAt(text("Cone angle  β","进动锥角  β"),0,0,label,"center");
     ctx.restore();
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(x, y, width, height);
-    ctx.clip();
-    // Curved anti-correlation with known enclosed probabilities in latent space.
-    function project(a,b) {
-      return [x + width*(.5 + .173*a), y + height*(.54 + .137*a + .090*b - .019*a*a)];
-    }
-    for (let i = 0; i < cloud.length*t; i++) {
-      const [a,b] = cloud[i];
-      dot(...project(a,b), 1.35, "#69c2ff55");
-    }
-    ctx.globalAlpha = Math.min(1,t*2);
-    [ .9, .5 ].forEach((fraction, i) => {
-      const r = Math.sqrt(-2 * Math.log(1 - fraction));
-      ctx.beginPath();
-      for (let j = 0; j <= 200; j++) ctx.lineTo(...project(r*Math.cos(tau*j/200), r*Math.sin(tau*j/200)));
-      ctx.lineWidth = 1.65;
-      ctx.strokeStyle = i ? gold : ice;
-      ctx.fillStyle = i ? "#ffda9421" : "#65baff22";
-      ctx.fill();
-      ctx.stroke();
-    });
-    ctx.restore();
-    [ "50%", "90%" ].forEach((name, i) => {
-      const left = x + width - fontSize * 4;
-      const top = y + fontSize * (1.35 + 1.55*i);
-      line(left, top, left+fontSize*1.3, top, i ? ice : gold, 2);
-      labelAt(name, left + fontSize*1.8, top);
-    });
   }
 
-  // Render the sphere and two radial faces once. During the density sweep
-  // the cached cutaway can be composited with the P(ρ) curve on a 2D canvas.
   let cutaway;
   function makeStar() {
     const T = window.THREE;
@@ -141,20 +260,27 @@
     const context = T && surface.getContext("webgl2", { antialias: true, alpha: true });
     if (!context) return null;
     const renderer = new T.WebGLRenderer({ canvas: surface, context });
-    renderer.setSize(640, 640, false);
+    renderer.setSize(460,460,false);
     const scene = new T.Scene();
-    const camera = new T.OrthographicCamera(-1, 1, 1, -1, .01, 12);
+    const camera = new T.OrthographicCamera(-1.24,1.24,1.24,-1.24,.01,12);
     camera.position.set(3, 1.75, 4);
     camera.lookAt(0,0,0);
+    const uniforms = { tide: { value: new T.Vector2() } };
     const vertexShader = `
+      uniform vec2 tide;
       varying vec3 p, n;
       void main() {
         p = position;
         n = normalMatrix * normal;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+        vec4 eye = modelViewMatrix * vec4(position, 1.);
+        mat2 strain = mat2(tide.x, tide.y, tide.y, -tide.x);
+        eye.xy += strain * eye.xy;
+        n.xy -= strain * n.xy;
+        n = normalize(n);
+        gl_Position = projectionMatrix * eye;
       }`;
     const shell = new T.ShaderMaterial({
-      vertexShader,
+      uniforms, vertexShader,
       fragmentShader: `
         varying vec3 p, n;
         void main() {
@@ -167,7 +293,7 @@
         }`
     });
     const face = new T.ShaderMaterial({
-      vertexShader, side: T.DoubleSide,
+      uniforms, vertexShader, side: T.DoubleSide,
       fragmentShader: `
         varying vec3 p, n;
         void main() {
@@ -183,54 +309,78 @@
     const right = new T.Mesh(half, face);
     right.rotation.y = -Math.PI/2;
     scene.add(new T.Mesh(sphere, shell), new T.Mesh(half, face), right);
-    renderer.render(scene,camera);
-    const image = document.createElement("canvas");
-    image.width = image.height = 640;
-    image.getContext("2d").drawImage(surface,0,0);
-    sphere.dispose();
-    half.dispose();
-    face.dispose();
-    shell.dispose();
-    renderer.dispose();
-    return image;
+    return (a,b) => {
+      uniforms.tide.value.set(a,b);
+      renderer.render(scene,camera);
+      return surface;
+    };
+  }
+
+  // Integrate a schematic damped oscillator in two sky projections. The
+  // trace-free tidal drive scales as separation^-3. Time and response are
+  // normalized for display; there is no inference of an equation of state.
+  function forcedMode() {
+    const omega = 8.6, damping = .075, dt = plunge/count;
+    const drive = [], plus = [], cross = [];
+    let x=0, y=0, vx=0, vy=0, maxDrive=0, maxMode=0;
+    for (let i=0; i<=count; i++) {
+      const {r,sx,sy} = orbit(i*dt);
+      const strength = (inner/r)**3;
+      const a = strength*(sx*sx-sy*sy), b = strength*2*sx*sy;
+      vx += dt*(omega*omega*(a-x) - 2*damping*omega*vx);
+      vy += dt*(omega*omega*(b-y) - 2*damping*omega*vy);
+      x += dt*vx;
+      y += dt*vy;
+      drive.push(a);
+      plus.push(x);
+      cross.push(y);
+      maxDrive = Math.max(maxDrive,Math.hypot(a,b));
+      maxMode = Math.max(maxMode,Math.hypot(x,y));
+    }
+    return { drive: drive.map(a=>a/maxDrive), plus: plus.map(a=>a/maxMode), cross: cross.map(a=>a/maxMode) };
   }
 
   function matter(t) {
+    tides ??= forcedMode();
     if (cutaway === undefined) {
       try { cutaway = makeStar(); } catch { cutaway = null; }
     }
-    const x = .24*w, y = .47*h, r = w*.192;
-    const halo = ctx.createRadialGradient(x, y, 0, x, y, r*1.23);
-    halo.addColorStop(.79, "#4cafff60");
-    halo.addColorStop(1, "#2479fb00");
-    dot(x, y, 1.23*r, halo);
-    if (cutaway) ctx.drawImage(cutaway, x-r, y-r, r*2, r*2);
-    else {
+    const i = Math.round(count*t);
+    const a = .2*tides.plus[i], b = .2*tides.cross[i];
+    const x = w*.232, y = h*.47, r = w*.175;
+    const halo = ctx.createRadialGradient(x,y,0,x,y,r*1.32);
+    halo.addColorStop(.7,"#4cafff73");
+    halo.addColorStop(1,"#2479fb00");
+    dot(x,y,r*1.32,halo);
+    if (cutaway) {
+      const size = r*1.24;
+      ctx.drawImage(cutaway(a,b),x-size,y-size,size*2,size*2);
+    } else {
       const fill = ctx.createRadialGradient(x,y,0,x,y,r);
       fill.addColorStop(0,"#fff1bd");
       fill.addColorStop(.5,"#db7843");
-      fill.addColorStop(.86,"#4b97d5");
-      fill.addColorStop(1,"#123986");
-      dot(x,y,r,fill);
+      fill.addColorStop(1,"#185fa0");
+      const strain = Math.hypot(a,b);
+      ctx.beginPath();
+      ctx.ellipse(x,y,r*(1+strain),r*(1-strain),-.5*Math.atan2(b,a),0,tau);
+      ctx.fillStyle = fill;
+      ctx.fill();
     }
-    const left = w*.565, top = h*.21, width = w*.39, height = h*.54;
-    graph(left,top,width,height,4,4);
-    labelAt(text("Pressure", "压强") + "  P", left, top - fontSize*1.3);
-    labelAt(text("Density", "密度") + "  ρ", left + width, top + height + 24, label, "right");
-    plot(left,width,top+height,height,u => u*u,ice,160,2);
-    const z = t, px = left+width*z, py = top+height*(1-z*z);
-    line(px,py,px,top+height,"#ffc7838c");
-    dot(px,py,4.2,gold);
-    // On the exposed radial face, increasing density corresponds to smaller radii.
-    const s = (1-z)*r;
-    const ax = x+s*.8, ay = y+s*.198;
-    line(ax,ay,x+r*.64,h*.86,"#f9e7c39c");
-    dot(ax,ay,4.8,"#192333");
-    dot(ax,ay,3.4,gold);
-    labelAt(text("Crust → core","星壳 → 核心"), x, h*.9, gold, "center");
+    labelAt(text("Tidal deformation","潮汐形变"),x,h*.91,label,"center");
+    const left = w*.487, width = w*.493, amp = h*.148;
+    [tides.drive,tides.plus].forEach((series,j) => {
+      const cy = h*(.3+.445*j), color = j ? gold : ice;
+      const name = j ? text("Mode response","振荡模响应") : text("Tidal forcing","潮汐驱动");
+      labelAt(name,left,cy-amp-12,color);
+      graph(left,cy-amp,width,2*amp,5,2);
+      sweep(t,left,cy,width,amp,series,color);
+    });
+    line(left+width*t,.15*h,left+width*t,.895*h,"#e8f4ff55");
+    labelAt(text("Time","时间")+"  →",left+width,.96*h,label,"right");
   }
 
-  const plots = [waveforms, waveforms, posterior, matter];
+  const plots = [waveforms, reconstruction, posterior, matter];
+  const sweepMs = 4600;
   function measure() {
     w = canvas.clientWidth;
     h = canvas.clientHeight;
@@ -246,30 +396,34 @@
   function paint() {
     if (!w || !h) return;
     ctx.clearRect(0,0,w,h);
-    plots[topic](Math.min(elapsed/2700,1));
+    plots[topic](Math.min(elapsed/sweepMs,1));
   }
   function step(now) {
+    if (previous && now-previous<30) {
+      frame = requestAnimationFrame(step);
+      return;
+    }
     if (previous) elapsed += Math.min(100,now-previous);
     previous = now;
     paint();
-    if (elapsed < 2700) frame = requestAnimationFrame(step);
+    if (elapsed < sweepMs) frame = requestAnimationFrame(step);
   }
   function schedule() {
     cancelAnimationFrame(frame);
     previous = 0;
-    if (visible && !document.hidden && elapsed < 2700) frame = requestAnimationFrame(step);
+    if (visible && !document.hidden && elapsed < sweepMs) frame = requestAnimationFrame(step);
   }
   function run(manual = false) {
-    elapsed = !manual && motion.matches ? 2700 : 0;
+    elapsed = !manual && motion.matches ? sweepMs : 0;
     paint();
     schedule();
   }
   function describe() {
     const labels = [
-      text("Polarizations of a model waveform", "模型波形的两种偏振"),
-      text("Signal recovery in simulated noise", "模拟噪声中的信号恢复"),
-      text("Illustrative mass posterior", "双星质量后验分布示意"),
-      text("Schematic equation of state", "中子星结构与状态方程示意"),
+      text("Simulated polarizations", "模拟引力波的两种偏振"),
+      text("Three-detector simulation", "三台探测器联合重构示意"),
+      text("Joint posterior · simulated data", "模拟数据的联合后验"),
+      text("Driven oscillation · illustration", "潮汐激发振荡模示意"),
     ];
     canvas.setAttribute("aria-label", labels[topic]);
     caption.textContent = labels[topic];
@@ -295,6 +449,8 @@
   document.addEventListener("visibilitychange", schedule);
   document.addEventListener("site:language", () => { describe(); paint(); });
   motion.addEventListener("change", () => run());
+  document.addEventListener("binary:change", () => { buildSignal(); run(); });
+  buildSignal();
   describe();
   run();
 })();

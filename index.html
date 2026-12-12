@@ -7,11 +7,12 @@
     <title>Mengfei Sun 孙孟飞 | Gravitational Waves &amp; Machine Learning</title>
     <meta name="description" content="Mengfei Sun (孙孟飞), PhD student in physics at Chongqing University. Gravitational-wave astrophysics, deep learning, neutron stars and cosmology." />
     <link rel="icon" href="assets/img/mark.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="assets/css/styles.css?v=20261212" />
+    <link rel="stylesheet" href="assets/css/styles.css?v=20261212-3" />
     <script defer src="assets/js/main.js?v=20261212"></script>
-    <script defer src="assets/js/research.js?v=20261212"></script>
+    <script defer src="assets/js/binary-model.js?v=20261212-3"></script>
+    <script defer src="assets/js/research.js?v=20261212-3"></script>
     <script defer src="assets/vendor/three.min.js"></script>
-    <script defer src="assets/js/inspiral.js?v=20261212-2"></script>
+    <script defer src="assets/js/inspiral.js?v=20261212-3"></script>
   </head>
   <body id="home">
     <noscript><style>.universe { background: url("assets/img/science-tidal-evolution.png") center / contain no-repeat; } .study, .menu { display: none; }</style></noscript>
@@ -67,8 +68,12 @@
               </div>
               <span class="player-label">Binary neutron stars · Inspiral</span>
               <span class="strain" aria-hidden="true">h<sub>+</sub>(t)</span>
+              <div class="effects" role="group" aria-label="Orbital effects / 轨道效应">
+                <button type="button" data-effect="eccentricity" aria-pressed="true"><span data-lang="en">Eccentricity</span><span data-lang="zh">偏心率</span></button>
+                <button type="button" data-effect="precession" aria-pressed="true"><span data-lang="en">Precession</span><span data-lang="zh">进动</span></button>
+              </div>
             </figcaption>
-            <p class="sr-only"><span data-lang="en">Illustration of a binary neutron star inspiral, merger and one possible outcome, a massive neutron star with damped oscillations.</span><span data-lang="zh">双中子星旋近、并合及一种可能的并合后演化示意。并合形成的大质量中子星发生振荡，振幅随时间衰减。</span></p>
+            <p class="sr-only"><span data-lang="en">Toggle eccentricity and precession to compare binary neutron star inspirals. This illustration shows one possible outcome, a massive neutron star with damped oscillations.</span><span data-lang="zh">可分别切换偏心率和进动，比较双中子星旋近与并合的不同情形。这里展示一种可能的并合后演化。并合形成的大质量中子星发生振荡，振幅随时间衰减。</span></p>
           </figure>
 
           <a class="explore" href="#research"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 14l7 7 7-7"/></svg><span data-lang="en">Explore research</span><span data-lang="zh">了解研究方向</span></a>
@@ -99,7 +104,7 @@
                 <span class="ordinal" aria-hidden="true">03</span><span data-lang="en">Bayesian inference</span><span data-lang="zh">贝叶斯推断</span>
                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg>
               </button></h3>
-              <p id="topic-2"><span data-lang="en">I combine deep learning and Bayesian inference to estimate binary parameters, quantify uncertainties and explore correlations between masses.</span><span data-lang="zh">我结合深度学习与贝叶斯推断，快速估计双星参数，量化不确定性，并研究两颗星质量之间的关联。</span></p>
+              <p id="topic-2"><span data-lang="en">I combine deep learning and Bayesian inference to estimate binary parameters and their uncertainties. Here I illustrate joint constraints on eccentricity and precession.</span><span data-lang="zh">我结合深度学习与贝叶斯推断估计双星参数并量化不确定性。图中以初始偏心率和进动锥角为例，展示二者的联合约束。</span></p>
             </div>
             <div class="topic">
               <h3><button type="button" data-topic="3" aria-expanded="false" aria-controls="topic-3">
@@ -110,6 +115,10 @@
             </div>
           </div>
           <figure class="study">
+            <div class="effects" role="group" aria-label="Orbital effects / 轨道效应">
+              <button type="button" data-effect="eccentricity" aria-pressed="true"><span data-lang="en">Eccentricity</span><span data-lang="zh">偏心率</span></button>
+              <button type="button" data-effect="precession" aria-pressed="true"><span data-lang="en">Precession</span><span data-lang="zh">进动</span></button>
+            </div>
             <canvas id="diagram" role="img" aria-label="Waveform illustration"></canvas>
             <figcaption>
               <span class="diagram-title"></span>

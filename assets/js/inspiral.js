@@ -8,41 +8,8 @@
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const small = matchMedia("(max-width: 720px)");
 
-  // Display seconds, not a physical time scale. The inspiral uses the
-  // leading circular solution; contact and the surviving remnant are schematic.
-  const plunge = 9.4, merger = 10, duration = 14;
-  const outer = 1.78, inner = .74;
-  const end = 1 - (inner / outer) ** 4;
-  const phaseScale = 11 * Math.PI / (1 - (1 - end) ** (5 / 8));
-  const initialPhase = .28;
-  const approach = t => initialPhase + phaseScale * (1 - (1 - end * t / plunge) ** (5 / 8));
-  const delta = merger - plunge;
-  const omega = phaseScale * (5 / 8) * end / plunge * (1 - end) ** (-3 / 8);
-  // Match angular velocity at both joins and put the h+ maximum at merger.
-  const acceleration = 2 * (13 * Math.PI - approach(plunge) - omega * delta) / delta ** 2;
-  const remnantOmega = omega + acceleration * delta;
-  const damping = 1.15;
-  const smooth = (a, b, x) => {
-    const v = Math.max(0, Math.min(1, (x-a)/(b-a)));
-    return v * v * (3 - 2*v);
-  };
-  function phase(t) {
-    if (t < plunge) return approach(t);
-    const s = Math.min(t, merger) - plunge;
-    return approach(plunge) + omega*s + .5*acceleration*s*s + remnantOmega*Math.max(0, t-merger);
-  }
-  function radius(t) {
-    if (t < plunge) return outer * (1 - end*t/plunge) ** .25;
-    const u = Math.min(1, (t-plunge)/delta);
-    const speed = inner*end / (4*plunge*(1-end));
-    return (1-u)**2 * (inner*(1+2*u) - delta*speed*u);
-  }
-  const envelope = t => Math.exp(-Math.max(0, t-merger)/damping);
-  function strain(u) {
-    const t = duration*u;
-    const amplitude = t < plunge ? .76*inner/radius(t) : .76 + .24*smooth(plunge,merger,t);
-    return amplitude * envelope(t) * Math.cos(2*phase(t));
-  }
+  const { orbit, duration, plunge, merger, elevation, envelope, damping, outer, inner, smooth } = binaryModel;
+  const strain = u => orbit(u * duration).plus;
 
   const stageLabels = [
     ["Binary neutron stars · Inspiral", "双中子星 · 旋近"],
@@ -154,8 +121,10 @@
 
   // A qualitative embedding diagram, with a retarded m=2 pattern.
   // The grid displacement and tidal bulges are exaggerated for legibility.
+  const shells = 112;
   const gridVertex = `
     uniform vec2 center;
+    uniform vec2 radiation[${shells}];
     uniform float time;
     varying vec2 xy;
     varying float crest, nearStar;
@@ -164,14 +133,12 @@
       float r = length(xy);
       float d1 = length(xy-center), d2 = length(xy+center);
       nearStar = min(d1,d2);
-      float t = time - .64*r;
-      float late = max(0., t-${merger.toFixed(1)});
-      float s = max(0., min(t,${merger.toFixed(1)})-${plunge});
-      float tau = min(1., t/${plunge});
-      float phase = ${initialPhase} + ${phaseScale.toFixed(8)} * (1. - pow(1. - ${end.toFixed(8)}*tau,.625))
-          + s*(${omega.toFixed(8)} + .5*${acceleration.toFixed(8)}*s) + ${remnantOmega.toFixed(8)}*late;
+      float shell = min(r/8.5, 1.) * ${(shells-1).toFixed(1)};
+      int i = min(int(shell), ${shells-2});
+      vec2 mode = mix(radiation[i], radiation[i+1], shell-float(i));
       float angle = atan(xy.y,xy.x+.00001);
-      crest = cos(2.*(angle - phase)) * exp(-late/${damping});
+      crest = dot(mode, vec2(cos(2.*angle),sin(2.*angle)));
+      float tau = clamp((time - .64*r)/${plunge}, 0., 1.);
       float wave = smoothstep(1.25,3.,r) * crest;
       float core = .16 + .24 * smoothstep(${plunge},${merger.toFixed(1)},time);
       float depth = -.46/sqrt(core+d1*d1) - .46/sqrt(core+d2*d2);
@@ -187,7 +154,7 @@
       vec2 pix = max(fwidth(grid), vec2(.0001));
       vec2 edge = abs(fract(grid - .5) - .5) / pix;
       float lines = 1. - smoothstep(.08,1.04,min(edge.x,edge.y));
-      float front = .5 + .5 * crest;
+      float front = clamp(.5 + .5 * crest,0.,1.);
       float high = pow(front, 12.) * smoothstep(1.6,2.9,r);
       float well = exp(-max(nearStar-.45,0.)*2.);
       float glow = .02 + .065 * pow(front,3.) + .12 * high + .1 * well;
@@ -198,17 +165,13 @@
       gl_FragColor = vec4(color, 1.);
     }`;
 
-  // Two swept ribbons follow the same integrated phase as the stars.
+  // The ribbon follows past 3D positions, including the old orbital plane.
   const trailVertex = `
-    uniform float orbit, radius, kind;
+    uniform float kind;
     varying vec2 v;
     void main() {
       v = uv;
-      float dt = uv.x * 3.85;
-      float a = orbit - dt + kind*3.14159265;
-      float r = ${outer} * pow(pow(radius / ${outer}, 2.5) + dt / ${phaseScale.toFixed(8)}, .4);
-      r += (uv.y-.5)*.81;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(r*cos(a),r*sin(a),0.,1.);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4((1.-2.*kind)*position, 1.);
     }`;
   const trailFragment = `
     varying vec2 v;
@@ -295,9 +258,13 @@
     const camera = new T.PerspectiveCamera(28, 1, .1, 45);
     camera.up.set(0, 0, 1);
 
+    const plane = new T.Group();
+    const nodeAxis = new T.Vector3();
+    scene.add(plane);
+    const radiation = new Float32Array(2*shells);
     const uniforms = {
-      pixelScale: { value: 1 }, time: { value: 0 }, orbit: { value: 0 },
-      radius: { value: 0 }, center: { value: new T.Vector2() }
+      pixelScale: { value: 1 }, time: { value: 0 },
+      radiation: { value: radiation }, center: { value: new T.Vector2() }
     };
     function mesh(geometry, vert, frag, kind = 0, luminous = true, ObjectType = T.Mesh) {
       const material = new T.ShaderMaterial({
@@ -317,10 +284,34 @@
     mesh(new T.PlaneGeometry(17, 17, resolution, resolution), gridVertex, gridFragment);
     const sphere = new T.SphereGeometry(.406, 64, 44);
     const quad = new T.PlaneGeometry(11, 11);
-    const band = new T.PlaneGeometry(1, 1, 150, 1);
+    const steps = 112;
+    const band = new T.PlaneGeometry(1, 1, steps, 1);
+    function updateTrails(t, semiMajor) {
+      const positions = band.attributes.position;
+      const history = 1.56 * (Math.max(inner,semiMajor)/outer)**1.5;
+      for (let i=0; i<=steps; i++) {
+        const {r,dx,dy,dz} = orbit(t-history*i/steps);
+        positions.setXYZ(i, dx*(r+.405), dy*(r+.405), dz*(r+.405));
+        positions.setXYZ(i+steps+1, dx*(r-.405), dy*(r-.405), dz*(r-.405));
+      }
+      positions.needsUpdate = true;
+    }
+
+    // The grid remains in the reference plane. Supply delayed m=2 modes
+    // at fixed radii so the shader and the stars use the same ephemeris.
+    function updateGrid(t) {
+      for (let i=0; i<shells; i++) {
+        const past = t - .64*8.5*i/(shells-1);
+        const {dx,dy,r,a} = orbit(past);
+        const amplitude = envelope(past) * (past < plunge ? .7*a/r : .7);
+        radiation[2*i] = amplitude*(dx*dx-dy*dy);
+        radiation[2*i+1] = amplitude*2*dx*dy;
+      }
+    }
     function body(kind) {
       const star = mesh(sphere, starVertex, starFragment, kind, false);
       const halo = mesh(quad, haloVertex, haloFragment, kind);
+      plane.add(star,halo);
       return (x,y,angle,scale,elongation,flattening,light) => {
         star.visible = halo.visible = scale > .005;
         star.position.set(x,y,0);
@@ -344,6 +335,7 @@
       () => (seed = seed*16807 % 2147483647)/2147483647);
     grains.setAttribute("position", new T.Float32BufferAttribute(samples,3));
     const dust = mesh(grains,dustVertex,dustFragment,0,true,T.Points);
+    plane.add(debris,dust);
 
     function resize(quality) {
       const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -358,19 +350,20 @@
 
     function render(u, pointer) {
       const t = u*duration;
-      const r = radius(t), a = phase(t);
+      const {r,a,angle,ax,ay,beta,dx,dy} = orbit(t);
+      plane.quaternion.setFromAxisAngle(nodeAxis.set(ax,ay,0),beta);
       const age = t-merger;
       const fuse = smooth(-.35,-.04,age);
       const tide = .115 * (inner / Math.max(inner,r)) ** 3;
       const core = 1 - smooth(-.26,.02,age);
       uniforms.time.value = t;
-      uniforms.orbit.value = a;
-      uniforms.radius.value = r;
-      const x = r*Math.cos(a), y = r*Math.sin(a);
-      uniforms.center.value.set(x,y);
+      const x = r*Math.cos(angle), y = r*Math.sin(angle);
+      uniforms.center.value.set(r*dx,r*dy);
+      updateGrid(t);
+      if (t < merger) updateTrails(t,a);
       stars.forEach((place,i) => {
         const sign = i ? -1 : 1;
-        place(sign*x,sign*y,a,core,1+tide,1,1-fuse);
+        place(sign*x,sign*y,angle,core,1+tide,1,1-fuse);
         trails[i].visible = t < merger;
       });
       // A possible outcome: a rotating, oblate neutron star. Its m=2
@@ -378,15 +371,15 @@
       const decay = envelope(t);
       const pulse = 1 + .046*decay*Math.cos(14*age);
       const flare = Math.exp(-((age+.09)**2)/.061);
-      remnant(0,0,a,Math.cbrt(2*fuse)*pulse,1+.185*decay,.88,fuse*(.76+.73*flare));
+      remnant(0,0,angle,Math.cbrt(2*fuse)*pulse,1+.185*decay,.88,fuse*(.76+.73*flare));
       debris.visible = dust.visible = age > -.34;
       camera.zoom = 1 + .31*smooth(plunge-1,merger+.5,t);
       camera.updateProjectionMatrix();
 
-      const elevation = .52 + pointer.y * .07;
+      const view = elevation + pointer.y * .07;
       const azimuth = pointer.x * .095;
-      const distance = 14 * Math.cos(elevation);
-      camera.position.set(distance * Math.sin(azimuth), -distance * Math.cos(azimuth), 14 * Math.sin(elevation) - .29);
+      const distance = 14 * Math.cos(view);
+      camera.position.set(distance * Math.sin(azimuth), -distance * Math.cos(azimuth), 14 * Math.sin(view) - .29);
       camera.lookAt(0, 0, -.29);
       camera.rotateZ(-.19 + pointer.x * .025);
       renderer.render(scene, camera);
@@ -524,6 +517,9 @@
     }).observe(universe);
     document.addEventListener("visibilitychange", sync);
     document.addEventListener("site:language", sync);
+    document.addEventListener("binary:change", () => {
+      if (!lost) { plotStrain(); draw(); }
+    });
     motion.addEventListener("change", () => { playing = !motion.matches; sync(); });
     canvas.addEventListener("webglcontextlost", () => {
       lost = true;

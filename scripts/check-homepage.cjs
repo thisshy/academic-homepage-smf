@@ -45,6 +45,27 @@ async function checkHome(page, { motion, mobile, fallback = false }) {
       state.resumed = !button.classList.contains("paused");
       button.click();
     }
+    const hero = key => find('.player [data-effect="' + key + '"]');
+    const research = key => find('.study [data-effect="' + key + '"]');
+    const pressed = button => button.getAttribute("aria-pressed") === "true";
+    const capture = () => {
+      const {e,dz,r,plus,cross} = binaryModel.orbit(1.2);
+      return {e,dz,r,plus,cross};
+    };
+    const position = range.value;
+    const full = capture();
+    research("precession").click();
+    const eccentric = capture();
+    hero("eccentricity").click();
+    const circular = capture();
+    if (pressed(hero("precession")) || pressed(research("eccentricity"))) throw Error("Switches out of sync");
+    research("precession").click();
+    const precessing = capture();
+    hero("eccentricity").click();
+    state.effects = full.e > 0 && full.dz !== 0 && eccentric.e > 0 && eccentric.dz === 0
+      && circular.e === 0 && circular.dz === 0 && precessing.e === 0 && precessing.dz !== 0
+      && eccentric.r !== circular.r && full.cross !== eccentric.cross && full.plus === capture().plus
+      && position === range.value && all("[data-effect]").every(pressed);
     for (const lang of ["zh", "en"]) {
       find('[data-lang-switch="' + lang + '"]').click();
       const visible = all("nav a:first-child [data-lang]").filter(node => getComputedStyle(node).display !== "none");
@@ -62,6 +83,7 @@ async function checkHome(page, { motion, mobile, fallback = false }) {
   });
 
   assert.equal(report.mobile, mobile);
+  assert.ok(report.effects);
   assert.equal(report.fallback, fallback);
   assert.ok(report.portrait && report.diagram && !report.overflow);
   assert.equal(report.papers, 3);
