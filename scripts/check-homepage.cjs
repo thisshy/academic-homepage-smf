@@ -30,8 +30,12 @@ async function checkHome(page, { motion, mobile, fallback = false }) {
       find(".menu").click();
     }
     if (!state.fallback) {
-      range.value = 625;
-      range.dispatchEvent(new Event("input"));
+      find("[data-lang-switch=en]").click();
+      state.stages = [350, 690, 880, 625].map(value => {
+        range.value = value;
+        range.dispatchEvent(new Event("input"));
+        return find(".player-label").textContent;
+      });
       state.scrubbed = button.classList.contains("paused") && range.valueAsNumber === 625;
       state.webgl = find(".binary").getContext("webgl2").getError();
       const wave = find(".chirp");
@@ -68,6 +72,10 @@ async function checkHome(page, { motion, mobile, fallback = false }) {
   if (!fallback) {
     assert.equal(report.paused, !motion);
     assert.equal(report.webgl, 0);
+    assert.match(report.stages[0], /Inspiral/);
+    assert.match(report.stages[1], /Merger/);
+    assert.match(report.stages[2], /Post-merger/);
+    assert.equal(report.stages[3], report.stages[0]);
     assert.ok(report.scrubbed && report.chirp && report.resumed && report.visibleBinary);
   }
   return report;
