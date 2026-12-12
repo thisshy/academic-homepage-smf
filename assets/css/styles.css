@@ -106,7 +106,6 @@ h1 small[lang="en"] { font-size: .4em; letter-spacing: -.02em; }
   mask-image: radial-gradient(ellipse 50% 50%, black 58%, transparent 100%);
 }
 .binary { width: 100%; height: 100%; }
-.universe.ready { mix-blend-mode: screen; }
 @media (min-width: 901px), (min-width: 721px) and (max-height: 900px) {
   .universe {
     mask-image: radial-gradient(ellipse 50% 50%, black 58%, transparent 100%),
@@ -148,7 +147,55 @@ h1 small[lang="en"] { font-size: .4em; letter-spacing: -.02em; }
 .player-label { grid-column: 2; font-size: 13px; letter-spacing: .035em; }
 .strain { font: italic 16px/1 var(--serif); color: var(--ice); }
 
-/* Synchronized orbit switches */
+/* The paired marks depict neutron stars and black-hole shadows. */
+.source-picker {
+  display: flex;
+  width: max-content;
+  padding: 3px;
+  border: 1px solid #7aaedf45;
+  border-radius: 24px;
+  background: #061020cc;
+}
+.inspiral .source-picker {
+  position: absolute;
+  top: 5%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.universe:not(.ready) + .source-picker { display: none; }
+.source-picker button {
+  --ns: #cefaff 1px, #64d4ff 3px, transparent 4px;
+  --bh: #010410 2px, #a8d8ff 3px, transparent 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 33px;
+  padding-inline: 16px;
+  border-radius: 20px;
+  color: #aabfd8;
+  font: 500 13px/1 var(--sans);
+  letter-spacing: .045em;
+}
+.source-picker button::before {
+  content: "";
+  width: 18px;
+  height: 12px;
+  background: radial-gradient(circle at 4px 8px, var(--first, var(--ns))),
+              radial-gradient(circle at 14px 4px, var(--second, var(--ns)));
+}
+[data-source="bbh"] { --first: var(--bh); }
+[data-source="bbh"], [data-source="nsbh"] { --second: var(--bh); }
+.source-picker button:hover { color: white; }
+.source-picker [aria-pressed="true"] {
+  color: #e4f8ff;
+  background: linear-gradient(150deg,#225073,#12314e);
+  box-shadow: inset 0 0 0 1px #77cdf786;
+}
+.study .source-picker { margin: 0 0 7px 3%; }
+.research-layout:not(.vacuum) .vacuum-copy, .research-layout.vacuum .matter-copy,
+.research-layout:not(.mixed) .mixed-copy, .research-layout:is(.mixed,.vacuum) .bns-copy { display: none; }
+
 .effects { display: flex; align-items: center; gap: clamp(18px, 2vw, 30px); }
 .player .effects { grid-column: 2 / 4; }
 .effects button {
@@ -177,7 +224,7 @@ h1 small[lang="en"] { font-size: .4em; letter-spacing: -.02em; }
 }
 .effects button:hover { color: white; }
 .study .effects { margin: 0 0 9px 3%; }
-.study [data-effect]::after {
+.study [data-value]::after {
   content: attr(data-value);
   color: var(--dim);
   font: .94em/1 var(--mono);
@@ -269,7 +316,9 @@ h2 { font-size: clamp(40px, 3.85vw, 56px); letter-spacing: -.04em; }
   .player { left: 9%; right: 9%; gap: 4px 10px; grid-template-columns: 32px 1fr auto; }
   .play { width: 32px; height: 32px; }
   .player-label { font-size: 11px; letter-spacing: 0; }
-  .effects button { font-size: 12px; }
+  .effects button { font-size: 12px; gap: 5px; }
+  .effects { gap: 12px; }
+  .player .effects { grid-column: 1 / 4; justify-content: center; }
   .track { height: 46px; }
 }
 @media (max-width: 720px), (max-width: 900px) and (min-height: 901px) {
@@ -281,7 +330,8 @@ h2 { font-size: clamp(40px, 3.85vw, 56px); letter-spacing: -.04em; }
   .bio { margin: 18px auto; max-width: 505px; width: 100%; }
   .profile-links { justify-content: center; column-gap: clamp(16px, 3vw, 30px); }
   .profile-links a { font-size: 14px; }
-  .inspiral { position: relative; width: 100%; right: auto; height: calc(min(74vw, 520px) + 40px); margin-top: -14px; }
+  .inspiral { position: relative; width: 100%; right: auto; height: calc(min(74vw, 520px) + 40px); margin-top: 8px; }
+  .inspiral .source-picker { top: 0; }
   .universe { inset: -4% -18% calc(11% + 36px); }
   .player { left: 10%; right: 10%; bottom: 0; }
   .explore { display: none; }
@@ -324,13 +374,16 @@ h2 { font-size: clamp(40px, 3.85vw, 56px); letter-spacing: -.04em; }
   .profile-links { column-gap: clamp(10px, 3.7vw, 22px); }
   .profile-links a { font-size: clamp(12px, 3.15vw, 14px); gap: 5px; }
   .profile-links .icon { width: 1.2em; height: 1.2em; }
-  .inspiral { margin-top: -10px; height: calc(min(88vw, 488px) + 40px); }
-  .universe { inset: 0 -29% calc(14% + 36px); }
+  .inspiral { margin-top: 12px; height: calc(min(88vw, 488px) + 69px); }
+  .universe { inset: 28px -29% calc(14% + 32px); }
   .topic .icon { transform: rotate(90deg); }
   .player { left: 3%; right: 3%; gap: 3px 13px; grid-template-columns: 34px 1fr auto; }
   .play { width: 36px; height: 36px; }
   .track { height: 48px; }
-  .effects { gap: 18px; }
+  .source-picker button { min-height: 34px; padding-inline: 12px; font-size: 12px; gap: 7px; }
+  .study .source-picker { margin-inline: auto; }
+  .effects { gap: clamp(10px, 4vw, 18px); }
+  .study .effects { justify-content: center; margin-left: 0; }
   .effects button { font-size: 12px; gap: 6px; min-height: 38px; }
   .player-label { font-size: 11.5px; letter-spacing: .015em; }
   .strain { font-size: 14px; }
@@ -351,6 +404,10 @@ h2 { font-size: clamp(40px, 3.85vw, 56px); letter-spacing: -.04em; }
   .email { font-size: clamp(19px, 5.8vw, 26px); }
   .site-footer { font-size: 11.5px; min-height: 75px; flex-wrap: wrap; gap: 12px; }
   .visit-counter img { height: 14px; }
+}
+@media (max-width: 420px) {
+  .study [data-value]::after { display: none; }
+  .player .effects { grid-column: 1 / 4; justify-content: center; }
 }
 @media (max-width: 375px) {
   .wrap { width: calc(100% - 32px); }

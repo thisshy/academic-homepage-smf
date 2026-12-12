@@ -7,12 +7,13 @@
     <title>Mengfei Sun 孙孟飞 | Gravitational Waves &amp; Machine Learning</title>
     <meta name="description" content="Mengfei Sun (孙孟飞), PhD student in physics at Chongqing University. Gravitational-wave astrophysics, deep learning, neutron stars and cosmology." />
     <link rel="icon" href="assets/img/mark.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="assets/css/styles.css?v=20261212-3" />
+    <link rel="stylesheet" href="assets/css/styles.css?v=20261212-4" />
     <script defer src="assets/js/main.js?v=20261212"></script>
-    <script defer src="assets/js/binary-model.js?v=20261212-3"></script>
-    <script defer src="assets/js/research.js?v=20261212-3"></script>
+    <script defer src="assets/js/binary-model.js?v=20261212-4"></script>
+    <script defer src="assets/js/research.js?v=20261212-4"></script>
     <script defer src="assets/vendor/three.min.js"></script>
-    <script defer src="assets/js/inspiral.js?v=20261212-3"></script>
+    <script defer src="assets/js/merger-shaders.js?v=20261212-4"></script>
+    <script defer src="assets/js/inspiral.js?v=20261212-4"></script>
   </head>
   <body id="home">
     <noscript><style>.universe { background: url("assets/img/science-tidal-evolution.png") center / contain no-repeat; } .study, .menu { display: none; }</style></noscript>
@@ -57,6 +58,11 @@
             <div class="universe">
               <canvas class="binary" aria-hidden="true"></canvas>
             </div>
+            <div class="source-picker" role="group" aria-label="Binary type / 双星类型">
+              <button type="button" data-source="bns" aria-pressed="true">BNS</button>
+              <button type="button" data-source="bbh" aria-pressed="false">BBH</button>
+              <button type="button" data-source="nsbh" aria-pressed="false">NS–BH</button>
+            </div>
             <figcaption class="player" hidden>
               <button class="play" type="button" aria-label="Pause animation">
                 <svg class="icon pause-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6v12M15 6v12" stroke-width="2.7"/></svg>
@@ -68,12 +74,13 @@
               </div>
               <span class="player-label">Binary neutron stars · Inspiral</span>
               <span class="strain" aria-hidden="true">h<sub>+</sub>(t)</span>
-              <div class="effects" role="group" aria-label="Orbital effects / 轨道效应">
+              <div class="effects" role="group" aria-label="Physical effects / 物理效应">
                 <button type="button" data-effect="eccentricity" aria-pressed="true"><span data-lang="en">Eccentricity</span><span data-lang="zh">偏心率</span></button>
                 <button type="button" data-effect="precession" aria-pressed="true"><span data-lang="en">Precession</span><span data-lang="zh">进动</span></button>
+                <button type="button" data-effect="tides" aria-pressed="true"><span data-lang="en">Tides</span><span data-lang="zh">潮汐</span></button>
               </div>
             </figcaption>
-            <p class="sr-only"><span data-lang="en">Toggle eccentricity and precession to compare binary neutron star inspirals. This illustration shows one possible outcome, a massive neutron star with damped oscillations.</span><span data-lang="zh">可分别切换偏心率和进动，比较双中子星旋近与并合的不同情形。这里展示一种可能的并合后演化。并合形成的大质量中子星发生振荡，振幅随时间衰减。</span></p>
+            <p class="sr-only"><span data-lang="en">Compare three illustrative mergers at the same playback time. The binary neutron stars leave an oscillating star. The binary black holes settle into one black hole. For a neutron star and black hole, compare tidal disruption and disk formation with a direct plunge.</span><span data-lang="zh">可在同一时刻比较三种并合示意。双中子星并合后形成振荡的中子星，双黑洞并合后进入铃振。中子星与黑洞并合时，可对比潮汐瓦解形成吸积盘和直接落入黑洞两种情形。</span></p>
           </figure>
 
           <a class="explore" href="#research"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 14l7 7 7-7"/></svg><span data-lang="en">Explore research</span><span data-lang="zh">了解研究方向</span></a>
@@ -108,16 +115,22 @@
             </div>
             <div class="topic">
               <h3><button type="button" data-topic="3" aria-expanded="false" aria-controls="topic-3">
-                <span class="ordinal" aria-hidden="true">04</span><span data-lang="en">Neutron-star physics</span><span data-lang="zh">中子星物理</span>
+                <span class="ordinal" aria-hidden="true">04</span><span class="matter-copy"><span data-lang="en">Neutron-star physics</span><span data-lang="zh">中子星物理</span></span><span class="vacuum-copy"><span data-lang="en">Black-hole ringdown</span><span data-lang="zh">黑洞铃振</span></span>
                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg>
               </button></h3>
-              <p id="topic-3"><span data-lang="en">I investigate how tidal deformation and resonant oscillations in binary neutron stars can reveal the properties of dense matter.</span><span data-lang="zh">我研究双中子星旋近时的潮汐形变和共振激发，探索如何用引力波约束致密物质状态方程。</span></p>
+              <p id="topic-3"><span class="bns-copy"><span data-lang="en">I investigate how tidal deformation and resonant oscillations in binary neutron stars can reveal the properties of dense matter.</span><span data-lang="zh">我研究双中子星旋近时的潮汐形变和共振激发，探索如何用引力波约束致密物质状态方程。</span></span><span class="mixed-copy"><span data-lang="en">A neutron star can break apart outside the black hole or plunge in largely intact. The Tides switch compares these two examples. The outcome depends on the masses, black-hole spin and neutron-star compactness.</span><span data-lang="zh">中子星可能在黑洞外被潮汐力撕裂，也可能较完整地落入黑洞。潮汐开关用于对比这两种示意情景。实际结局取决于双星质量、黑洞自旋和中子星致密度等因素。</span></span><span class="vacuum-copy"><span data-lang="en">After two black holes merge, the remnant settles down. The two gravitational-wave polarizations show how its oscillations decay.</span><span data-lang="zh">双黑洞并合后，遗留黑洞的扰动逐渐衰减。图中展示铃振阶段引力波的两种偏振。</span></span></p>
             </div>
           </div>
           <figure class="study">
-            <div class="effects" role="group" aria-label="Orbital effects / 轨道效应">
+            <div class="source-picker" role="group" aria-label="Binary type / 双星类型">
+              <button type="button" data-source="bns" aria-pressed="true">BNS</button>
+              <button type="button" data-source="bbh" aria-pressed="false">BBH</button>
+              <button type="button" data-source="nsbh" aria-pressed="false">NS–BH</button>
+            </div>
+            <div class="effects" role="group" aria-label="Physical effects / 物理效应">
               <button type="button" data-effect="eccentricity" aria-pressed="true"><span data-lang="en">Eccentricity</span><span data-lang="zh">偏心率</span></button>
               <button type="button" data-effect="precession" aria-pressed="true"><span data-lang="en">Precession</span><span data-lang="zh">进动</span></button>
+              <button type="button" data-effect="tides" aria-pressed="true"><span data-lang="en">Tides</span><span data-lang="zh">潮汐</span></button>
             </div>
             <canvas id="diagram" role="img" aria-label="Waveform illustration"></canvas>
             <figcaption>

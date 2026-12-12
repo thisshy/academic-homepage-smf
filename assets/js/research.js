@@ -13,7 +13,7 @@
 
   // Deterministic synthetic strain. F+, F×, time shifts and noise levels
   // are illustrative, not an observing run or a named detector network.
-  const { orbit, active, duration, plunge, inner } = binaryModel;
+  const { orbit, active, hasTides, duration, plunge, merger, envelope } = binaryModel;
   const count = 840;
   const detectors = [
     { fp: .82, fx: .24, lag: 0, sigma: .19 },
@@ -28,10 +28,10 @@
   }
   const noise = noiseSeries();
   const sample = fn => Array.from({length:count+1}, (_,i) => fn(i*duration/count));
-  const circular = sample(t => orbit(t,0,0));
-  const reference = { plus: circular.map(s => s.plus), cross: circular.map(s => s.cross) };
-  let signal, inferred, tides;
+  let signal, reference, inferred, tides;
   function buildSignal() {
+    const circular = sample(t => orbit(t,0,0,false));
+    reference = { plus: circular.map(s => s.plus), cross: circular.map(s => s.cross) };
     const states = sample(t => orbit(t));
     inferred = tides = null;
     signal = { plus: states.map(s => s.plus), cross: states.map(s => s.cross) };
@@ -103,8 +103,9 @@
 
   function waveforms(t) {
     const x = .04*w, width = w-2*x, amp = h*.142;
-    const compare = active.eccentricity || active.precession;
-    const baseline = text("Circular, fixed plane","圆轨道，无进动");
+    const compare = active.eccentricity || active.precession || hasTides();
+    const baseline = hasTides() ? text("Circular · no tilt or tides","圆轨道，无进动与潮汐")
+      : text("Circular, fixed plane","圆轨道，无进动");
     ["plus","cross"].forEach((key,i) => {
       const y = h*(.295+.446*i), color = i ? gold : ice;
       const name = i ? text("Cross  h×","叉偏振  h×") : text("Plus  h₊","加偏振  h₊");
@@ -322,10 +323,9 @@
   function forcedMode() {
     const omega = 8.6, damping = .075, dt = plunge/count;
     const drive = [], plus = [], cross = [];
-    let x=0, y=0, vx=0, vy=0, maxDrive=0, maxMode=0;
+    let x=0, y=0, vx=0, vy=0, maxDrive=1e-9, maxMode=1e-9;
     for (let i=0; i<=count; i++) {
-      const {r,sx,sy} = orbit(i*dt);
-      const strength = (inner/r)**3;
+      const {tide: strength,sx,sy} = orbit(i*dt);
       const a = strength*(sx*sx-sy*sy), b = strength*2*sx*sy;
       vx += dt*(omega*omega*(a-x) - 2*damping*omega*vx);
       vy += dt*(omega*omega*(b-y) - 2*damping*omega*vy);
@@ -346,7 +346,8 @@
       try { cutaway = makeStar(); } catch { cutaway = null; }
     }
     const i = Math.round(count*t);
-    const a = .2*tides.plus[i], b = .2*tides.cross[i];
+    const scale = active.source === "nsbh" ? .235 : .19;
+    const a = scale*tides.plus[i], b = scale*tides.cross[i];
     const x = w*.232, y = h*.47, r = w*.175;
     const halo = ctx.createRadialGradient(x,y,0,x,y,r*1.32);
     halo.addColorStop(.7,"#4cafff73");
@@ -366,11 +367,43 @@
       ctx.fillStyle = fill;
       ctx.fill();
     }
-    labelAt(text("Tidal deformation","潮汐形变"),x,h*.91,label,"center");
+    labelAt(hasTides() ? text("Tidal deformation","潮汐形变") : text("Tides off","潮汐已关闭"),x,h*.91,label,"center");
+    plotPair(t,[tides.drive,tides.plus],[text("Tidal forcing","潮汐驱动"),text("Mode response","振荡模响应")]);
+  }
+
+  // Zoom into the same post-merger segment as the hero timeline.
+  function ringdown(t) {
+    const time = merger+t*(duration-merger);
+    const {angle} = orbit(time);
+    const x = w*.232, y = h*.47, radius = w*.148;
+    const strength = envelope(time);
+    const halo = ctx.createRadialGradient(x,y,0,x,y,1.51*radius);
+    halo.addColorStop(.59,"#9edcff");
+    halo.addColorStop(.71,"#4eabff8c");
+    halo.addColorStop(1,"#1c73f000");
+    dot(x,y,1.51*radius,halo);
+    const gradient = ctx.createLinearGradient(x-radius,y+radius,x+radius,y-radius);
+    gradient.addColorStop(0,ice);
+    gradient.addColorStop(.5,"#f6faff");
+    gradient.addColorStop(1,gold);
+    ctx.beginPath();
+    ctx.ellipse(x,y,radius*(1+.16*strength),radius*(1-.16*strength),-angle,0,tau);
+    ctx.fillStyle = "#010409";
+    ctx.fill();
+    ctx.strokeStyle = gradient;
+    ctx.lineWidth = 2.1;
+    ctx.stroke();
+    labelAt(text("Remnant black hole","遗留黑洞"),x,h*.91,label,"center");
+    const start = Math.round(merger*count/duration);
+    plotPair(t,[signal.plus.slice(start),signal.cross.slice(start)],
+      [text("Plus  h₊","加偏振  h₊"),text("Cross  h×","叉偏振  h×")]);
+  }
+
+  function plotPair(t, pair, names) {
     const left = w*.487, width = w*.493, amp = h*.148;
-    [tides.drive,tides.plus].forEach((series,j) => {
+    pair.forEach((series,j) => {
       const cy = h*(.3+.445*j), color = j ? gold : ice;
-      const name = j ? text("Mode response","振荡模响应") : text("Tidal forcing","潮汐驱动");
+      const name = names[j];
       labelAt(name,left,cy-amp-12,color);
       graph(left,cy-amp,width,2*amp,5,2);
       sweep(t,left,cy,width,amp,series,color);
@@ -379,7 +412,7 @@
     labelAt(text("Time","时间")+"  →",left+width,.96*h,label,"right");
   }
 
-  const plots = [waveforms, reconstruction, posterior, matter];
+  const plots = [waveforms, reconstruction, posterior, t => active.source === "bbh" ? ringdown(t) : matter(t)];
   const sweepMs = 4600;
   function measure() {
     w = canvas.clientWidth;
@@ -419,11 +452,17 @@
     schedule();
   }
   function describe() {
+    const vacuum = active.source === "bbh";
+    const layout = document.querySelector(".research-layout");
+    layout.classList.toggle("vacuum",vacuum);
+    layout.classList.toggle("mixed",active.source === "nsbh");
     const labels = [
       text("Simulated polarizations", "模拟引力波的两种偏振"),
       text("Three-detector simulation", "三台探测器联合重构示意"),
       text("Joint posterior · simulated data", "模拟数据的联合后验"),
-      text("Driven oscillation · illustration", "潮汐激发振荡模示意"),
+      vacuum ? text("Ringdown · illustration", "黑洞铃振示意")
+        : hasTides() ? text("Driven oscillation · illustration", "潮汐激发振荡模示意")
+          : text("Tides off · unforced star", "潮汐关闭 · 无外力驱动"),
     ];
     canvas.setAttribute("aria-label", labels[topic]);
     caption.textContent = labels[topic];
@@ -449,7 +488,7 @@
   document.addEventListener("visibilitychange", schedule);
   document.addEventListener("site:language", () => { describe(); paint(); });
   motion.addEventListener("change", () => run());
-  document.addEventListener("binary:change", () => { buildSignal(); run(); });
+  document.addEventListener("binary:change", () => { buildSignal(); describe(); run(); });
   buildSignal();
   describe();
   run();

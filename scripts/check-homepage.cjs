@@ -37,7 +37,6 @@ async function checkHome(page, { motion, mobile, fallback = false }) {
         return find(".player-label").textContent;
       });
       state.scrubbed = button.classList.contains("paused") && range.valueAsNumber === 625;
-      state.webgl = find(".binary").getContext("webgl2").getError();
       const wave = find(".chirp");
       const pixels = wave.getContext("2d").getImageData(0,0,wave.width,wave.height).data;
       state.chirp = pixels.some((v,i) => i % 4 === 3 && v > 0);
@@ -66,6 +65,43 @@ async function checkHome(page, { motion, mobile, fallback = false }) {
       && circular.e === 0 && circular.dz === 0 && precessing.e === 0 && precessing.dz !== 0
       && eccentric.r !== circular.r && full.cross !== eccentric.cross && full.plus === capture().plus
       && position === range.value && all("[data-effect]").every(pressed);
+    if (!state.fallback) {
+      const stage = value => {
+        range.value = value;
+        range.dispatchEvent(new Event("input"));
+        return find(".player-label").textContent;
+      };
+      const select = (where, source) => {
+        const before = range.value;
+        find(where + ' [data-source="' + source + '"]').click();
+        const selected = all('[data-source][aria-pressed="true"]');
+        if (selected.length !== 2 || selected.some(b => b.dataset.source !== source)
+            || before !== range.value || !button.classList.contains("paused")) throw Error("Source switch lost sync");
+      };
+      const tide = () => binaryModel.orbit(9.3);
+      const bns = tide();
+      hero("tides").click();
+      if (pressed(research("tides")) || bns.tide <= 0 || tide().tide !== 0 || tide().plus === bns.plus)
+        throw Error("Tidal response missing");
+      find('[data-topic="3"]').click();
+      select(".inspiral","bbh");
+      if (!hero("tides").hidden || !research("tides").hidden || tide().tide !== 0
+          || !find(".diagram-title").textContent.includes("Ringdown")) throw Error("Expected a vacuum binary");
+      const hole = stage(800);
+      select(".study","nsbh");
+      if (hero("tides").hidden || pressed(hero("tides"))) throw Error("Lost tidal preference");
+      const plunge = stage(690);
+      const direct = binaryModel.envelope(10);
+      research("tides").click();
+      const disruption = stage(660);
+      const disk = stage(800);
+      if (!pressed(hero("tides")) || binaryModel.envelope(10) >= direct || tide().tide <= 0)
+        throw Error("Expected disruption cutoff");
+      select(".inspiral","bns");
+      state.sources = [hole,plunge,disruption,disk,find(".player-label").textContent];
+      stage(position);
+      state.webgl = find(".binary").getContext("webgl2").getError();
+    }
     for (const lang of ["zh", "en"]) {
       find('[data-lang-switch="' + lang + '"]').click();
       const visible = all("nav a:first-child [data-lang]").filter(node => getComputedStyle(node).display !== "none");
@@ -94,6 +130,8 @@ async function checkHome(page, { motion, mobile, fallback = false }) {
   if (!fallback) {
     assert.equal(report.paused, !motion);
     assert.equal(report.webgl, 0);
+    [/Ringdown/,/Direct plunge/,/Tidal disruption/,/Disk/,/Oscillating remnant/]
+      .forEach((pattern,i) => assert.match(report.sources[i],pattern));
     assert.match(report.stages[0], /Inspiral/);
     assert.match(report.stages[1], /Merger/);
     assert.match(report.stages[2], /Post-merger/);
